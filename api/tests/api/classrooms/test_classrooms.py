@@ -1,9 +1,7 @@
 from uuid import UUID
 import pytest
 from tests.conftest import as_user
-from tests.api.support.factories import create_classroom
-
-MISSING_CLASSROOM_ID = "00000000-0000-0000-0000-000000000000"
+from tests.api.support.factories import create_classroom, MISSING_ID
 
 class TestCreateClassroom:
     async def test_create(self, client, user):
@@ -33,12 +31,12 @@ class TestGetClassroom:
 
     async def test_missing_classroom_404(self, client, user):
         response = await client.get(
-            f"/classrooms/{MISSING_CLASSROOM_ID}", headers=as_user(user)
+            f"/classrooms/{MISSING_ID}", headers=as_user(user)
         )
 
         assert response.status_code == 404
 
-    async def test_non_member_404(self, client, user, outsider):
+    async def test_outsider_get_404(self, client, user, outsider):
         classroom = (await create_classroom(client, user)).json()
         
         response = await client.get(
@@ -63,7 +61,7 @@ class TestDeleteClassroom:
         follow_up = await client.get(f"/classrooms/{classroom["id"]}", headers=as_user(user))
         assert follow_up.status_code == 404
 
-    async def test_non_owner_cannot_delete(self, client, user, outsider):
+    async def test_outsider_cannot_delete(self, client, user, outsider):
         classroom = (await create_classroom(client, user)).json()
         response = await client.delete(
             f"/classrooms/{classroom["id"]}", headers=as_user(outsider)
