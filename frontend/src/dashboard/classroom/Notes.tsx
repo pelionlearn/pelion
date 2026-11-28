@@ -1,57 +1,32 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { motion } from "motion/react";
 import { useParams } from "react-router-dom";
 import type { NoteType } from "../../types/note";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 function Notes() {
+    const queryClient = useQueryClient();
     const { classroomId } = useParams();
 
     const [dragging, setDragging] = useState(false);
-    const [uploading, setUploading] = useState(false);
     const [uploadError, setUploadError] = useState<string | null>(null);
 
-    const [files, setFiles] = useState<NoteType[] | null>(null);
-    const [error, setError] = useState<string | null>(null);
+    const { data: files, isLoading } = useQuery<NoteType[]>({
+        queryKey: ["classroom", classroomId, "documents"],
+        queryFn: async () => {
+            if (!classroomId) return [];
+            const res = await fetch(`/api/classrooms/${classroomId}/documents/`);
+            if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+            return res.json();
+        },
+        enabled: !!classroomId
+    });
 
-    function fetchDocuments() {
-        if (!classroomId) return;
+    const uploadFiles = useMutation({
+        mutationFn: async (files: File[]) => {
+            if (!classroomId) throw new Error("No classroom selected");
 
-        setError(null);
-
-        return fetch(`/api/classrooms/${classroomId}/documents/`)
-            .then(res => {
-                if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-                return res.json();
-            })
-            .then((data: NoteType[]) => {
-                setFiles(data);
-            })
-            .catch(() => {
-                setError("Failed to load notes");
-            });
-    }
-
-    useEffect(() => {
-        let cancelled = false;
-        setFiles(null);
-
-        fetchDocuments()?.then(() => {
-            if (cancelled) return;
-        });
-
-        return () => {
-            cancelled = true;
-        };
-    }, [classroomId]);
-
-    async function uploadFiles(fileList: FileList) {
-        if (!classroomId || fileList.length === 0) return;
-
-        setUploading(true);
-        setUploadError(null);
-
-        try {
-            for (const file of Array.from(fileList)) {
+            for (const file of files) {
                 const formData = new FormData();
                 formData.append("file", file);
 
@@ -64,15 +39,23 @@ function Notes() {
                     throw new Error(`Failed to upload ${file.name}`);
                 }
             }
-
-            await fetchDocuments();
-        } catch (err) {
+        },
+        onMutate: () => {
+            console.log("test");
+            setUploadError(null);
+        },
+        onSuccess: () => {
+            console.log("success");
+            queryClient.invalidateQueries({
+                queryKey: ["classroom", classroomId, "documents"],
+            });
+        },
+        onError: (err) => {
+            console.log(err.message);
             setUploadError(err instanceof Error ? err.message : "Upload failed");
-        } finally {
-            setUploading(false);
-        }
-    }
-
+        },
+    });
+    
     return (
         <motion.main
             className="flex-1 overflow-auto p-8"
@@ -99,10 +82,10 @@ function Notes() {
                 onDrop={e => {
                     e.preventDefault();
                     setDragging(false);
-                    uploadFiles(e.dataTransfer.files);
+                    uploadFiles.mutate(Array.from(e.dataTransfer.files));
                 }}
             >
-                {uploading ? (
+                {uploadFiles.isPending ? (
                     <>
                         <i className="fa-solid fa-spinner animate-spin text-4xl text-primary" />
                         <h2 className="mt-4 text-xl font-semibold">Uploading...</h2>
@@ -122,7 +105,7 @@ function Notes() {
                                 accept=".pdf,.png,.jpg,.jpeg,.txt,.doc,.docx"
                                 onChange={e => {
                                     if (e.target.files) {
-                                        uploadFiles(e.target.files);
+                                        uploadFiles.mutate(Array.from(e.target.files));
                                     }
                                     e.target.value = "";
                                 }}
@@ -138,14 +121,13 @@ function Notes() {
                 <h2 className="text-xl font-semibold mb-4">Recent Uploads</h2>
 
                 <div className="flex flex-col gap-3">
-                    {error && <div className="text-red-500">{error}</div>}
-                    {!error && files?.length === 0 && (
+                    {files && files?.length === 0 && (
                         <div className="flex items-center justify-center py-10 text-text-secondary">
                             <i className="fa-solid fa-file text-4xl mr-4" />
                             <span className="text-lg">No notes uploaded yet</span>
                         </div>
                     )}
-                    {!error && files === null ? (
+                    {isLoading ? (
                         <div className="flex items-center justify-center py-10 text-text-secondary">
                             <i className="fa-solid fa-spinner animate-spin text-4xl mr-4" />
                             <span className="text-lg">Loading...</span>
