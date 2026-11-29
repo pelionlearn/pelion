@@ -21,7 +21,7 @@ async def db_session():
         # new session bound to the db.database engine connection
         session = AsyncSession(
             bind=connection,
-            expire_on_commit=False,
+            expire_on_commit=False
         )
 
         try:
@@ -43,6 +43,8 @@ async def client(db_session):
         current = await db_session.get(User, UUID(raw_id))
         if current is None:
             raise HTTPException(status_code=401, detail="Not authenticated")
+        if not current.is_verified:
+            raise HTTPException(status_code=403, detail="User not verified")
         return current
 
     app.dependency_overrides[get_db] = override_get_db
@@ -73,69 +75,3 @@ async def outsider(db_session):
 
 def as_user(user):
     return {"X-Test-User": str(user.id)}
-
-
-# OBJECT FIXTURES
-
-# @pytest.fixture
-# async def classroom_factory(client, user):
-#     async def factory(name="Computer Science", color="#00FF00"):
-#         response = await client.post(
-#             "/classrooms/", json={"name": name, "color": color},
-#             headers=as_user(user)
-#         )
-#         return response
-#     return factory
-
-# @pytest.fixture
-# async def user_factory(client):
-#     async def factory(email="jane@example.com", password="hunter2hunter2", name="Jane Doe"):
-#         response = await client.post(
-#             "/auth/register/",
-#             json={
-#                 "email": email,
-#                 "password": password,
-#                 "name": name,
-#             },
-#         )
-#         return response
-#     return factory
-
-# @pytest.fixture
-# async def document_factory(authenticated_client):
-#     async def factory(classroom_id, filename):
-#         response = await authenticated_client.post(
-#             "/classrooms/", json={"name": "Calculus 1", "color": "#FF0000"}
-#         )
-#         return response
-
-#     return factory
-
-
-### OBJECT HELPERS
-
-# async def create_classroom(authenticated_client, classroom_factory):
-
-#     response = await classroom_factory()
-
-#     assert response.status_code == 200
-#     assert "id" in response.json()
-
-#     classroom_id = response.json()["id"]
-
-#     members_response = await authenticated_client.get(
-#         f"/classrooms/{classroom_id}/users"
-#     )
-
-#     assert members_response.status_code == 200
-#     assert len(members_response.json()) == 1
-
-#     return classroom_id
-
-
-# async def create_user(user_factory):
-#     response = await user_factory()
-
-#     assert response.status_code == 201
-
-#     return response.json()["id"]

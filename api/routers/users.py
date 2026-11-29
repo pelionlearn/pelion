@@ -29,7 +29,6 @@ async def patch_me(
         return await repositories.users.rename_user(db, user.id, userUpdate.name)
 
 
-# TODO: add this endpoint to tests
 @router.get("/me/classrooms", response_model=list[ClassroomResponse])
 async def get_user_classrooms(
     user: User = Depends(current_active_user),

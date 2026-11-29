@@ -12,7 +12,7 @@ from db.database import get_db
 from db.models import User, AccessToken, OAuthAccount
 from httpx_oauth.clients.google import GoogleOAuth2
 
-from services.email import send_email
+from services import email
 
 # only used for reset password and verification email tokens, not main authentication method
 JWT_SECRET = os.getenv("JWT_SECRET", "SECRETEST_KEY")
@@ -64,7 +64,7 @@ class UserManager(UUIDIDMixin, BaseUserManager[User, UUID]):
         if request:
             hostname = request.base_url.hostname
         verification_url = f"https://{hostname}/verify-email?token={token}"  # TODO: assumes https and default port
-        await send_email(
+        await email.send_email(
             user.email,
             "Email Verification",
             f"""
