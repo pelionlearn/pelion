@@ -23,6 +23,7 @@ import VerifyEmail from "./VerifyEmail.tsx";
 import { queryClient } from "./query-client.ts";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import Members from "./dashboard/classroom/Members.tsx";
 
 const router = createBrowserRouter([
     {
@@ -76,6 +77,10 @@ const router = createBrowserRouter([
                     {
                         path: "chat/:chatId",
                         element: <Chat />,
+                    },
+                    {
+                        path: "members",
+                        element: <Members />
                     },
                     {
                         path: "quizzes",

@@ -15,6 +15,7 @@ function Classroom() {
         ["user-tie", "Tutor", "tutor"],
         ["note-sticky", "Notes", "notes"],
         ["question", "Quizzes", "quizzes"],
+        ["users", "Members", "members"]
     ];
 
     // const groups: [string, string][] = [
