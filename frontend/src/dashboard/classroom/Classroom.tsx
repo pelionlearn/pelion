@@ -1,35 +1,15 @@
 import { Outlet, useNavigate, useLocation, Link, useParams } from "react-router-dom";
 import { motion } from "motion/react";
-import type { ClassroomType } from "../../types/classroom";
-import type { ChatType } from "../../types/chat";
-import { useQuery } from "@tanstack/react-query";
+import { useClassroomChats } from "../../hooks/useClassroomChats";
+import { useClassroom } from "../../hooks/useClassroom";
 
 function Classroom() {
     const navigate = useNavigate();
     const location = useLocation();
     const { classroomId } = useParams();
 
-    // const [chats, setChats] = useState<ChatType[]>([]);
-
-    const { data: classroom } = useQuery<ClassroomType>({
-        queryKey: ["classroom", classroomId],
-        queryFn: async () => {
-            const res = await fetch(`/api/classrooms/${classroomId}`);
-            if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-            return res.json();
-        },
-        enabled: !!classroomId,
-    });
-
-    const { data: chats } = useQuery<ChatType[]>({
-        queryKey: ["classroom", classroomId, "chats"],
-        queryFn: async () => {
-            const res = await fetch(`/api/classrooms/${classroomId}/chats`);
-            if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-            return res.json();
-        },
-        enabled: !!classroomId,
-    });
+    const { data: classroom } = useClassroom(classroomId);
+    const { data: chats } = useClassroomChats(classroomId);
 
     const items: [string, string, string][] = [
         ["user-tie", "Tutor", "tutor"],

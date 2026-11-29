@@ -1,16 +1,8 @@
 import { motion } from "motion/react";
 import { useLocation, useParams } from "react-router-dom";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import type { ChatType } from "../../types/chat";
+import { useClassroomChat, useClassroomChatMessages, useSendClassroomChatMessage, type Message } from "../../hooks/useClassroomChats";
 
-type Message = {
-    id: string;
-    chat_id: string;
-    role: string;
-    content: string;
-    created_at: string;
-};
 
 function Chat() {
     const initialLoad = useRef(true);
@@ -22,67 +14,12 @@ function Chat() {
     const [userText, setUserText] = useState("");
     const [messages, setMessages] = useState<Message[]>([]);
 
-    const { data: chat } = useQuery<ChatType>({
-        queryKey: ["chat", classroomId, chatId],
-        queryFn: async () => {
-            const res = await fetch(`/api/classrooms/${classroomId}/chats/${chatId}`);
-            if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-            return res.json();
-        },
-        enabled: !!classroomId && !!chatId,
-    });
+    const { data: chat } = useClassroomChat(classroomId, chatId);
 
-    const sendMessage = useMutation({
-        mutationFn: async (message: string): Promise<Message> => {
-            const res = await fetch(
-                `/api/classrooms/${classroomId}/chats/${chatId}/messages`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({ content: message }),
-                }
-            );
-
-            if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-            return res.json();
-        },
-
-        onMutate: (message) => {
-            const userMessage: Message = {
-                id: "",
-                chat_id: chatId!,
-                role: "user",
-                content: message,
-                created_at: new Date().toISOString(),
-            };
-
-            setMessages(prev => [...prev, userMessage]);
-        },
-
-        onSuccess: (response) => {
-            setMessages(prev => [...prev, response]);
-        },
-
-        onError: (error) => {
-            console.error(error);
-        },
-    });
+    const sendMessage = useSendClassroomChatMessage(classroomId, chatId);
 
     // fetch messages
-    const { data: chatMessages } = useQuery<Message[]>({
-        queryKey: ["chat", classroomId, chatId, "messages"],
-        queryFn: async () => {
-            const res = await fetch(
-                `/api/classrooms/${classroomId}/chats/${chatId}/messages`
-            );
-
-            if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-            return res.json();
-        },
-        enabled: !!classroomId && !!chatId,
-    });
+    const { data: chatMessages } = useClassroomChatMessages(classroomId, chatId);
 
     useEffect(() => {
         initialLoad.current = true;

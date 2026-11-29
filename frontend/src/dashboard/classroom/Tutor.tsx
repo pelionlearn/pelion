@@ -1,8 +1,9 @@
+
 import { useState, type KeyboardEvent } from "react";
 import { motion } from "motion/react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../auth";
-import { queryClient } from "../../query-client";
+import { useCreateClassroomChat } from "../../hooks/useClassroomChats";
 
 function Tutor() {
     const navigate = useNavigate();
@@ -12,8 +13,7 @@ function Tutor() {
     const firstName = user?.name?.split(" ")[0];
 
     const [message, setMessage] = useState("");
-    const [creating, setCreating] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const createChat = useCreateClassroomChat(classroomId);
 
     function getGreeting() {
         const hour = new Date().getHours();
@@ -22,38 +22,19 @@ function Tutor() {
         return "Good evening";
     }
 
-    async function handleAsk() {
+    function handleAsk() {
         const trimmed = message.trim();
-        if (!trimmed || !classroomId || creating) return;
+        if (!trimmed || !classroomId || createChat.isPending) return;
 
-        setCreating(true);
-        setError(null);
+        const name = trimmed.slice(0, 13) + (trimmed.length > 13 ? "…" : "");
 
-        try {
-            const name = trimmed.slice(0, 13) + (trimmed.length > 13 ? "…" : "");
-
-            const response = await fetch(`/api/classrooms/${classroomId}/chats`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name }),
-            });
-
-            if (!response.ok) {
-                throw new Error(`Request failed: ${response.status}`);
-            }
-
-            const chat = await response.json();
-            queryClient.invalidateQueries({
-                queryKey: ["classroom", classroomId, "chats"],
-            });
-            navigate(`/dashboard/classroom/${classroomId}/chat/${chat.id}`, {
-                state: { initialMessage: trimmed },
-            });
-        } catch (err) {
-            setError("Failed to start chat. Try again.");
-        } finally {
-            setCreating(false);
-        }
+        createChat.mutate(name, {
+            onSuccess: (chat) => {
+                navigate(`/dashboard/classroom/${classroomId}/chat/${chat.id}`, {
+                    state: { initialMessage: trimmed },
+                });
+            },
+        });
     }
 
     function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -81,20 +62,24 @@ function Tutor() {
                     onChange={e => setMessage(e.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder="Ask anything"
-                    disabled={creating}
+                    disabled={createChat.isPending}
                     className="w-full resize-none rounded-xl border border-dark bg-white/5 p-4 text-primary placeholder:text-text-secondary focus:outline-none focus:ring-2 focus:ring-primary/25 transition disabled:opacity-50"
                 />
 
                 <button
                     onClick={handleAsk}
-                    disabled={creating || !message.trim()}
+                    disabled={createChat.isPending || !message.trim()}
                     className="absolute cursor-pointer bottom-4 right-2 rounded-lg bg-primary px-4 py-2 font-medium text-black transition hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                    {creating ? "Asking..." : "Ask"}
+                    {createChat.isPending ? "Asking..." : "Ask"}
                 </button>
             </div>
 
-            {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
+            {createChat.isError && (
+                <p className="mt-3 text-sm text-red-500">
+                    Failed to start chat. Try again.
+                </p>
+            )}
         </motion.main>
     );
 }

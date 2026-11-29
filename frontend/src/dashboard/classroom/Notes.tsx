@@ -1,61 +1,16 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { useParams } from "react-router-dom";
-import type { NoteType } from "../../types/note";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useClassroomDocuments, useUploadClassroomDocuments } from "../../hooks/useClassroomDocuments";
 
 function Notes() {
-    const queryClient = useQueryClient();
     const { classroomId } = useParams();
 
     const [dragging, setDragging] = useState(false);
-    const [uploadError, setUploadError] = useState<string | null>(null);
 
-    const { data: files, isLoading } = useQuery<NoteType[]>({
-        queryKey: ["classroom", classroomId, "documents"],
-        queryFn: async () => {
-            if (!classroomId) return [];
-            const res = await fetch(`/api/classrooms/${classroomId}/documents/`);
-            if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-            return res.json();
-        },
-        enabled: !!classroomId
-    });
+    const { data: files, isLoading } = useClassroomDocuments(classroomId);
 
-    const uploadFiles = useMutation({
-        mutationFn: async (files: File[]) => {
-            if (!classroomId) throw new Error("No classroom selected");
-
-            for (const file of files) {
-                const formData = new FormData();
-                formData.append("file", file);
-
-                const response = await fetch(`/api/classrooms/${classroomId}/documents`, {
-                    method: "POST",
-                    body: formData,
-                });
-
-                if (!response.ok) {
-                    throw new Error(`Failed to upload ${file.name}`);
-                }
-            }
-        },
-        onMutate: () => {
-            console.log("test");
-            setUploadError(null);
-        },
-        onSuccess: () => {
-            console.log("success");
-            queryClient.invalidateQueries({
-                queryKey: ["classroom", classroomId, "documents"],
-            });
-        },
-        onError: (err) => {
-            console.log(err.message);
-            setUploadError(err instanceof Error ? err.message : "Upload failed");
-        },
-    });
-    
+    const uploadFiles = useUploadClassroomDocuments(classroomId);
     return (
         <motion.main
             className="flex-1 overflow-auto p-8"
@@ -82,6 +37,7 @@ function Notes() {
                 onDrop={e => {
                     e.preventDefault();
                     setDragging(false);
+                    uploadFiles.reset(); // clear errors
                     uploadFiles.mutate(Array.from(e.dataTransfer.files));
                 }}
             >
@@ -105,6 +61,7 @@ function Notes() {
                                 accept=".pdf,.png,.jpg,.jpeg,.txt,.doc,.docx"
                                 onChange={e => {
                                     if (e.target.files) {
+                                        uploadFiles.reset(); // clear errors
                                         uploadFiles.mutate(Array.from(e.target.files));
                                     }
                                     e.target.value = "";
@@ -115,7 +72,7 @@ function Notes() {
                 )}
             </div>
 
-            {uploadError && <p className="mt-3 text-sm text-red-500">{uploadError}</p>}
+            {uploadFiles.isError && <p className="mt-3 text-sm text-red-500">{uploadFiles.error.message}</p>}
 
             <div className="mt-8">
                 <h2 className="text-xl font-semibold mb-4">Recent Uploads</h2>

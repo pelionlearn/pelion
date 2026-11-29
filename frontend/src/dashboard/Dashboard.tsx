@@ -1,58 +1,16 @@
 import { motion } from "motion/react";
 import { useAuth } from "../auth";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import CreateClassPopup from "./classroom/CreateClassPopup";
-import type { ClassroomType } from "../types/classroom";
+import { useMyClassrooms } from "../hooks/useCurrentUser";
 
 function Dashboard() {
     const { user } = useAuth();
 
-    const [classrooms, setClassrooms] = useState<ClassroomType[]>([]);
-    const [classroomsLoading, setClassroomsLoading] = useState(true);
-    const [classroomsError, setClassroomsError] = useState<string | null>(null);
-
     const [createModalOpen, setCreateModalOpen] = useState(false);
 
-    function handleClassroomCreated(newClassroom: ClassroomType) {
-        setClassrooms(prev => [...prev, newClassroom]);
-    }
-
-    useEffect(() => {
-        if (!user) return;
-
-        let cancelled = false;
-
-        async function fetchClassrooms() {
-            try {
-                const response = await fetch("/api/users/me/classrooms");
-
-                if (!response.ok) {
-                    throw new Error(`Request failed: ${response.status}`);
-                }
-
-                const data = await response.json();
-
-                if (!cancelled) {
-                    setClassrooms(data);
-                }
-            } catch (err) {
-                if (!cancelled) {
-                    setClassroomsError("Failed to load classrooms");
-                }
-            } finally {
-                if (!cancelled) {
-                    setClassroomsLoading(false);
-                }
-            }
-        }
-
-        fetchClassrooms();
-
-        return () => {
-            cancelled = true;
-        };
-    }, [user]);
+    const { data: classrooms } = useMyClassrooms();
 
     return (
         <div className="flex h-screen bg-(--bg-950) text-text">
@@ -110,11 +68,7 @@ function Dashboard() {
                             </div>
                         </div>
 
-                        {classroomsLoading && <div>Loading classrooms...</div>}
-
-                        {classroomsError && <div className="text-red-500">{classroomsError}</div>}
-
-                        {!classroomsLoading && !classroomsError && (
+                        {classrooms && (
                             <div className="grid gap-5">
                                 {classrooms.map((classroom, index) => (
                                     <Link to={`/dashboard/classroom/${classroom.id}`}>
@@ -144,7 +98,6 @@ function Dashboard() {
                 <CreateClassPopup
                     open={createModalOpen}
                     onClose={() => setCreateModalOpen(false)}
-                    onCreated={handleClassroomCreated}
                 />
             </div>
         </div>

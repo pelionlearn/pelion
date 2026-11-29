@@ -2,45 +2,29 @@ import { useState, type FormEvent } from "react";
 import PopupHeader from "../../components/popup/PopupHeader";
 import Popup from "../../components/popup/Popup";
 import ColorPicker from "../../components/colorpicker/ColorPicker";
+import { useCreateClassroom } from "../../hooks/useCurrentUser";
 
 interface CreateClassPopupProps {
     open: boolean;
     onClose: () => void;
-    onCreated: (classroom: { id: string; name: string; color: string }) => void;
 }
 
-function CreateClassPopup({ open, onClose, onCreated }: CreateClassPopupProps) {
+function CreateClassPopup({ open, onClose }: CreateClassPopupProps) {
     const [name, setName] = useState("");
     const [color, setColor] = useState("#6b9c6b");
-    const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const createClassroom = useCreateClassroom();
 
     async function handleSubmit(e: FormEvent) {
         e.preventDefault();
-        setSubmitting(true);
-        setError(null);
 
-        try {
-            const response = await fetch("/api/classrooms", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name, color }),
-            });
-
-            if (!response.ok) {
-                throw new Error("Failed to create class");
+        createClassroom.mutate(
+            { name, color },
+            {
+                onSuccess: () => {
+                    onClose();
+                }
             }
-
-            const data = await response.json();
-            onCreated(data);
-            setName("");
-            setColor("#60a5fa");
-            onClose();
-        } catch (err) {
-            setError("Something went wrong. Try again.");
-        } finally {
-            setSubmitting(false);
-        }
+        );
     }
 
     return (
@@ -62,7 +46,7 @@ function CreateClassPopup({ open, onClose, onCreated }: CreateClassPopupProps) {
                 <label className="mb-1 mt-4 block text-sm text-text-secondary">Color</label>
                 <ColorPicker value={color} onChange={setColor} />
 
-                {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
+                {createClassroom.isError && <p className="mt-2 text-sm text-red-500">{createClassroom.error.message}</p>}
 
                 <div className="mt-6 flex justify-end gap-3">
                     <button
@@ -74,10 +58,10 @@ function CreateClassPopup({ open, onClose, onCreated }: CreateClassPopupProps) {
                     </button>
                     <button
                         type="submit"
-                        disabled={submitting}
+                        disabled={createClassroom.isPending}
                         className="rounded-xl px-4 py-2 bg-primary text-black cursor-pointer disabled:opacity-50"
                     >
-                        {submitting ? "Creating..." : "Create"}
+                        {createClassroom.isPending ? "Creating..." : "Create"}
                     </button>
                 </div>
             </form>
