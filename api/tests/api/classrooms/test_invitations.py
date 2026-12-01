@@ -46,7 +46,7 @@ class TestRedeemInvitation:
         )
         invitation_id = UUID(create_response.json())
 
-        response = await client.get(
+        response = await client.post(
             f"/invitations/{invitation_id}/redeem",
             headers=as_user(outsider)
         )
@@ -63,7 +63,7 @@ class TestRedeemInvitation:
         assert any(member["id"] == str(outsider.id) for member in follow_up.json())
 
     async def test_missing_invitation_404(self, client, outsider):
-        response = await client.get(
+        response = await client.post(
             f"/invitations/{MISSING_ID}/redeem",
             headers=as_user(outsider)
         )
@@ -79,7 +79,7 @@ class TestRedeemInvitation:
             expires_in=timedelta(seconds=-1)
         )
 
-        response = await client.get(
+        response = await client.post(
             f"/invitations/{invitation.id}/redeem",
             headers=as_user(outsider)
         )
@@ -88,7 +88,7 @@ class TestRedeemInvitation:
 
 class TestValidation:
     async def test_invalid_invitation_uuid(self, client, outsider):
-        response = await client.get(
+        response = await client.post(
             "/invitations/not-a-uuid/redeem",
             headers=as_user(outsider),
         )
