@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import IntegrityError
 
 from routers import users, documents, classroom_members, classrooms, coref, chats, invitations
 from exceptions import errors, handlers
@@ -23,14 +24,10 @@ app.add_middleware(
 )
 
 app.add_exception_handler(errors.NotFoundError, handlers.not_found_handler)
-app.add_exception_handler(errors.ConflictError, handlers.conflict_handler)
-app.add_exception_handler(errors.ValidationError, handlers.validation_handler)
-app.add_exception_handler(errors.AuthenticationError, handlers.authentication_handler)
 app.add_exception_handler(errors.AuthorizationError, handlers.authorization_handler)
 app.add_exception_handler(errors.NotFoundError, handlers.not_found_handler)
-app.add_exception_handler(
-    errors.ExternalServiceError, handlers.external_service_handler
-)
+app.add_exception_handler(errors.ExternalServiceError, handlers.external_service_handler)
+app.add_exception_handler(IntegrityError, handlers.integrity_error_handler)
 
 # users route with fastapi users
 # app.include_router(
