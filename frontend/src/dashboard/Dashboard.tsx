@@ -23,10 +23,6 @@ function Dashboard() {
                     </div>
 
                     <div className="flex items-center gap-4">
-                        <button className="rounded-xl p-2 transition hover:bg-white/5 cursor-pointer">
-                            <i className="fa-solid fa-bell"></i>
-                        </button>
-
                         <button className="flex items-center gap-3 rounded-xl px-4 py-2">
                             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary font-semibold text-black">
                                 {user?.name[0]}
@@ -34,8 +30,6 @@ function Dashboard() {
 
                             <div>
                                 <p className="font-medium">{user?.name}</p>
-
-                                <p className="text-sm text-text-secondary">Student</p>
                             </div>
                         </button>
                     </div>
