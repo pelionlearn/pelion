@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useClassroomDocuments, useDeleteClassroomDocument, useUploadClassroomDocuments } from "../../hooks/useClassroomDocuments";
 
 function Notes() {
     const { classroomId } = useParams();
+    const navigate = useNavigate();
 
     const [dragging, setDragging] = useState(false);
 
@@ -119,7 +120,18 @@ function Notes() {
                                 transition={{
                                     delay: index * 0.05,
                                 }}
-                                className="flex items-center justify-between rounded-xl border border-dark bg-white/5 px-3 py-2 transition hover:bg-white/10"
+                                onClick={() =>
+                                    navigate(`/dashboard/classroom/${classroomId}/notes/${doc.id}`)
+                                }
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={e => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                        e.preventDefault();
+                                        navigate(`/dashboard/classroom/${classroomId}/notes/${doc.id}`);
+                                    }
+                                }}
+                                className="flex cursor-pointer items-center justify-between rounded-xl border border-dark bg-white/5 px-3 py-2 transition hover:border-primary/30 hover:bg-white/10"
                             >
                                 <div className="flex flex-1 min-w-0 items-center justify-between">
                                     <div className="flex items-center gap-3 min-w-0">
@@ -146,7 +158,10 @@ function Notes() {
 
                                 <div className="relative ml-3">
                                     <button
-                                        onClick={() => setOpenMenu(openMenu === doc.id ? null : doc.id)}
+                                        onClick={e => {
+                                            e.stopPropagation();
+                                            setOpenMenu(openMenu === doc.id ? null : doc.id);
+                                        }}
                                         className="rounded-xl p-2 text-text-secondary transition hover:bg-white/10 hover:text-primary"
                                     >
                                         <i className="fa-solid fa-ellipsis" />

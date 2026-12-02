@@ -24,6 +24,7 @@ import { queryClient } from "./query-client.ts";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import Members from "./dashboard/classroom/Members.tsx";
+import DocumentViewer from "./dashboard/classroom/DocumentViewer.tsx";
 
 const router = createBrowserRouter([
     {
@@ -73,6 +74,10 @@ const router = createBrowserRouter([
                     {
                         path: "notes",
                         element: <Notes />,
+                    },
+                    {
+                        path: "notes/:documentId",
+                        element: <DocumentViewer />,
                     },
                     {
                         path: "chat/:chatId",
