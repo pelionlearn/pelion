@@ -43,3 +43,23 @@ export function useUploadClassroomDocuments(classroomId?: string) {
         }
     });
 }
+
+export function useDeleteClassroomDocument(classroomId?: string) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (documentId: string) => {
+            if (!classroomId) throw new Error("No classroom selected");
+
+            const response = await fetch(`/api/classrooms/${classroomId}/documents/${documentId}`, {
+                method: "DELETE",
+            });
+
+            if (!response.ok) {
+                throw new Error(`Failed to delete document with ID ${documentId}`);
+            }
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["classroom", classroomId, "documents"] });
+        }
+    });
+}

@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { useParams } from "react-router-dom";
-import { useClassroomDocuments, useUploadClassroomDocuments } from "../../hooks/useClassroomDocuments";
+import { useClassroomDocuments, useDeleteClassroomDocument, useUploadClassroomDocuments } from "../../hooks/useClassroomDocuments";
 
 function Notes() {
     const { classroomId } = useParams();
@@ -10,7 +10,28 @@ function Notes() {
 
     const { data: files, isLoading } = useClassroomDocuments(classroomId);
 
+    const [openMenu, setOpenMenu] = useState<string | null>(null);
+
     const uploadFiles = useUploadClassroomDocuments(classroomId);
+    const deleteFile = useDeleteClassroomDocument(classroomId);
+    
+    const menuRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        function handleClickOutside(e: MouseEvent) {
+            if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+                setOpenMenu(null);
+            }
+        }
+
+        document.addEventListener("mousedown", handleClickOutside);
+
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, []);
+
+    
     return (
         <motion.main
             className="flex-1 overflow-auto p-8"
@@ -77,7 +98,7 @@ function Notes() {
             <div className="mt-8">
                 <h2 className="text-xl font-semibold mb-4">Recent Uploads</h2>
 
-                <div className="flex flex-col gap-3">
+                <div ref={menuRef} className="flex flex-col gap-3">
                     {files && files?.length === 0 && (
                         <div className="flex items-center justify-center py-10 text-text-secondary">
                             <i className="fa-solid fa-file text-4xl mr-4" />
@@ -123,9 +144,42 @@ function Notes() {
                                     </p> */}
                                 </div>
 
-                                <button className="rounded-xl p-2 ml-3 text-text-secondary transition hover:bg-white/10 hover:text-primary">
-                                    <i className="fa-solid fa-ellipsis" />
-                                </button>
+                                <div className="relative ml-3">
+                                    <button
+                                        onClick={() => setOpenMenu(openMenu === doc.id ? null : doc.id)}
+                                        className="rounded-xl p-2 text-text-secondary transition hover:bg-white/10 hover:text-primary"
+                                    >
+                                        <i className="fa-solid fa-ellipsis" />
+                                    </button>
+
+                                    {openMenu === doc.id && (
+                                        <div className="absolute right-0 top-full z-20 mt-2 w-40 overflow-hidden rounded-xl border border-dark bg-background shadow-lg">
+                                            <a
+                                                href={`/api/classrooms/${classroomId}/documents/${doc.id}/file`}
+                                                download={doc.file_name}
+                                                onClick={() => setOpenMenu(null)}
+                                                className="flex items-center gap-3 px-4 py-3 text-sm transition hover:bg-white/10"
+                                            >
+                                                <i className="fa-solid fa-download w-4" />
+                                                Download
+                                            </a>
+
+                                            <button
+                                                onClick={() => {
+                                                    setOpenMenu(null);
+                                                    if (confirm(`Delete "${doc.file_name}"?`)) {
+                                                        deleteFile.mutate(doc.id);
+                                                    }
+                                                }}
+                                                disabled={deleteFile.isPending}
+                                                className="flex w-full items-center cursor-pointer gap-3 px-4 py-3 text-sm text-error transition hover:bg-white/10 disabled:opacity-50"
+                                            >
+                                                <i className="fa-solid fa-trash w-4" />
+                                                Delete
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
                             </motion.div>
                         ))
                     )}

@@ -35,7 +35,13 @@ async def get_document_file(
     _documentInClass: None = Depends(require_document_in_class),
     db: AsyncSession = Depends(get_db),
 ):
-    file_path = STORAGE_LOCATION / str(document_id)
+    # the file was saved as {document_id}.{extension} in STORAGE_LOCATION.
+    # reconstruct the full path from the stored file_name which keeps the extension
+    # TODO: potentially change the file storage to store the file without the extension
+    doc = await repositories.documents.get_document(db, document_id, classroom_id)
+    file_ext = doc.file_name.rsplit('.', 1)[-1] if '.' in doc.file_name else ''
+    file_path = STORAGE_LOCATION / f"{doc.id}.{file_ext}"
+    print(file_path)
     if not file_path.is_file():
         raise HTTPException(status_code=404, detail="File not found")
 
