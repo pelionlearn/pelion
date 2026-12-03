@@ -47,9 +47,16 @@ async def require_chat_member(
     user: User = Depends(current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
-    stmt = select(Chat).where(Chat.id == chat_id, Chat.user_id == user.id)
-
-    chat = await db.scalars(stmt)
-
+    chat = await db.get(Chat, chat_id)
     if chat is None:
         raise errors.NotFoundError("Chat not found")
+
+    if not await repositories.classroom_members.is_classroom_member(
+        db, chat.classroom_id, user.id
+    ):
+        raise errors.NotFoundError("Chat not found")
+    
+    if not chat.public and chat.creator_id != user.id:
+        raise errors.NotFoundError("Chat not found")
+    
+    return chat

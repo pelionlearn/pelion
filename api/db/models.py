@@ -124,14 +124,22 @@ class Chat(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
 
-    name: Mapped[uuid.UUID] = mapped_column(String(255), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+
+    public: Mapped[bool] = mapped_column(nullable=False, index=True)
 
     classroom_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("classrooms.id"), nullable=False, index=True
     )
 
-    user_id: Mapped[uuid.UUID] = mapped_column(
+    creator_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id"), nullable=False, index=True
+    )
+
+    creator: Mapped["User"] = relationship()
+
+    messages: Mapped[list["ChatMessage"]] = relationship(
+        back_populates="chat", cascade="all, delete-orphan", lazy="raise"
     )
 
 
@@ -141,13 +149,20 @@ class ChatMessage(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
 
     chat_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("chats.id"), nullable=False, index=True
+        ForeignKey("chats.id", ondelete="CASCADE"), nullable=False, index=True
     )
 
-    role: Mapped[str] = mapped_column(String(20), nullable=False)
+    sender_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True
+    )
+
+    role: Mapped[str] = mapped_column(String(20), nullable=False) # TODO: use an enum
 
     content: Mapped[str] = mapped_column(Text)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=datetime.utcnow
     )
+
+    chat: Mapped["Chat"] = relationship(back_populates="messages")

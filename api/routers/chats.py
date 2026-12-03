@@ -21,7 +21,7 @@ async def create_chat(
     _: None = Depends(require_classroom_member),
     db: AsyncSession = Depends(get_db),
 ):
-    return await repositories.chats.create_chat(db, classroom_id, user.id, chat.name)
+    return await repositories.chats.create_chat(db, classroom_id, user.id, chat.name, chat.public)
 
 
 @router.get("/", response_model=list[ChatRead])
@@ -38,7 +38,6 @@ async def get_chats(
 async def get_chat(
     classroom_id: UUID,
     chat_id: UUID,
-    _classroom_member: None = Depends(require_classroom_member),
     _chat_member: None = Depends(require_chat_member),
     db: AsyncSession = Depends(get_db),
 ):
@@ -49,7 +48,6 @@ async def get_chat(
 async def get_messages(
     classroom_id: UUID,
     chat_id: UUID,
-    _classroom_member: None = Depends(require_classroom_member),
     _chat_member: None = Depends(require_chat_member),
     db: AsyncSession = Depends(get_db),
 ):
@@ -61,23 +59,10 @@ async def post_message(
     message: ChatMessageCreate,
     classroom_id: UUID,
     chat_id: UUID,
-    _classroom_member: None = Depends(require_classroom_member),
     _chat_member: None = Depends(require_chat_member),
+    user: User = Depends(current_active_user),
     db: AsyncSession = Depends(get_db),
-):
-    prev_messages = await repositories.chats.get_all_messages(db, chat_id)
-    prev_messages = [
-        {"content": message.content, "role": message.role} for message in prev_messages
-    ]
+):    
+    usr_msg = await repositories.chats.create_message(db, chat_id, user.id, "user", message.content)
 
-    rag_content, usr_content, llm_content = await get_llm_response(
-        prev_messages, message.content, classroom_id
-    )
-
-    rag_msg = await repositories.chats.create_message(db, chat_id, "rag", rag_content)
-    usr_msg = await repositories.chats.create_message(db, chat_id, "user", usr_content)
-    llm_msg = await repositories.chats.create_message(
-        db, chat_id, "assistant", llm_content
-    )
-
-    return llm_msg
+    return usr_msg

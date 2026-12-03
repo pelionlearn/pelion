@@ -2,6 +2,7 @@ import pytest
 from tests.conftest import as_user
 from tests.api.support.factories import create_classroom, MISSING_ID
 
+# TODO: refactor to use factories.add_classroom_member()
 class TestAddMember:
     async def test_owner_can_add_member(self, client, user, outsider):
         classroom = (await create_classroom(client, user)).json()

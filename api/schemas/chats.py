@@ -5,13 +5,15 @@ from uuid import UUID
 
 class ChatCreate(BaseModel):
     name: str
+    public: bool
 
 
 class ChatRead(BaseModel):
     id: UUID
-    classroom_id: UUID
-    user_id: UUID
     name: str
+    public: bool
+    classroom_id: UUID
+    creator_id: UUID
 
 
 class ChatMessageCreate(BaseModel):
@@ -21,6 +23,7 @@ class ChatMessageCreate(BaseModel):
 class ChatMessageRead(BaseModel):
     id: UUID
     chat_id: UUID
+    sender_id: UUID
     role: str
     content: str
     created_at: datetime
