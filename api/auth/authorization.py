@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from db import repositories
 from db.database import get_db
 from db.models import Chat, User
-from auth.authentication import current_active_user
+from auth.authentication import current_active_user, get_ws_user
 from exceptions import errors
 
 
@@ -41,12 +41,7 @@ async def require_document_in_class(
 
     return document
 
-
-async def require_chat_member(
-    chat_id: UUID,
-    user: User = Depends(current_active_user),
-    db: AsyncSession = Depends(get_db),
-):
+async def is_chat_member(chat_id: UUID, user: User, db: AsyncSession):
     chat = await db.get(Chat, chat_id)
     if chat is None:
         raise errors.NotFoundError("Chat not found")
@@ -60,3 +55,18 @@ async def require_chat_member(
         raise errors.NotFoundError("Chat not found")
     
     return chat
+
+
+async def require_chat_member(
+    chat_id: UUID,
+    user: User = Depends(current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await is_chat_member(chat_id, user, db)
+
+async def require_ws_chat_member(
+    chat_id: UUID,
+    user: User = Depends(get_ws_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await is_chat_member(chat_id, user, db)

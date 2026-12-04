@@ -1,6 +1,6 @@
 import os
 from uuid import UUID
-from fastapi import Depends, Request, Response
+from fastapi import Depends, Request, Response, WebSocket, WebSocketException, status
 from fastapi_users import BaseUserManager, FastAPIUsers, UUIDIDMixin, models
 from fastapi_users.authentication import AuthenticationBackend, CookieTransport
 from fastapi_users.authentication.strategy.db import (
@@ -146,3 +146,26 @@ current_superuser = fastapi_users.current_user(
     active=True,
     superuser=True,
 )
+
+async def get_ws_user(
+    websocket: WebSocket,
+    user_manager=Depends(get_user_manager),
+    strategy=Depends(get_database_strategy),
+):
+    token = websocket.cookies.get("session_token")
+
+    if not token:
+        raise WebSocketException(
+            code=status.WS_1008_POLICY_VIOLATION,
+            reason="Not authenticated",
+        )
+
+    user = await strategy.read_token(token, user_manager)
+
+    if user is None or not user.is_active or not user.is_verified:
+        raise WebSocketException(
+            code=status.WS_1008_POLICY_VIOLATION,
+            reason="Invalid authentication",
+        )
+
+    return user

@@ -1,5 +1,5 @@
 from datetime import datetime
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from uuid import UUID
 
 
@@ -21,6 +21,8 @@ class ChatMessageCreate(BaseModel):
 
 
 class ChatMessageRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: UUID
     chat_id: UUID
     sender_id: UUID
