@@ -23,7 +23,7 @@ async def create_chat(
         headers=as_user(creator),
     )
 
-async def add_chat_member(client, user: User, classroom_id, member: User):
+async def add_classroom_member(client, user: User, classroom_id, member: User):
     response = await client.post(
         f"/classrooms/{classroom_id}/users/{member.iid}",
         headers=as_user(user)
