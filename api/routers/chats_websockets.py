@@ -10,15 +10,14 @@ from db.database import get_db
 from db.models import User
 from schemas.chats import ChatMessageRead
 
-router = APIRouter(prefix="/classrooms/{classroom_id}/chats", tags=["Chats WebSockets"])
+router = APIRouter(tags=["Chats WebSockets"])
 
 # map chat_id to ws connections
 connections: dict[UUID, set[WebSocket]] = {}
 
-@router.websocket("/{chat_id}/ws")
+@router.websocket("/chats/{chat_id}/ws")
 async def chat_ws(
     websocket: WebSocket,
-    classroom_id: UUID,
     chat_id: UUID,
     user: User = Depends(get_ws_user),
     _: None = Depends(require_ws_chat_member),
