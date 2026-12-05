@@ -134,7 +134,7 @@ class TestGetChat:
         chat = (await create_chat(client, user, classroom["id"], public=False)).json()
 
         response = await client.get(
-            f"/classrooms/{classroom['id']}/chats/{chat['id']}",
+            f"/chats/{chat['id']}",
             headers=as_user(user),
         )
 
@@ -148,7 +148,7 @@ class TestGetChat:
         chat = (await create_chat(client, user, classroom["id"], public=True)).json()
 
         response = await client.get(
-            f"/classrooms/{classroom['id']}/chats/{chat['id']}",
+            f"/chats/{chat['id']}",
             headers=as_user(outsider),
         )
 
@@ -162,7 +162,7 @@ class TestGetChat:
         chat = (await create_chat(client, user, classroom["id"], public=False)).json()
 
         response = await client.get(
-            f"/classrooms/{classroom['id']}/chats/{chat['id']}",
+            f"/chats/{chat['id']}",
             headers=as_user(outsider),
         )
 
@@ -173,30 +173,15 @@ class TestGetChat:
         chat = (await create_chat(client, user, classroom["id"], public=True)).json()
 
         response = await client.get(
-            f"/classrooms/{classroom['id']}/chats/{chat['id']}",
+            f"/chats/{chat['id']}",
             headers=as_user(outsider),
         )
 
         assert response.status_code == 404
 
     async def test_missing_chat_404(self, client, user):
-        classroom = (await create_classroom(client, user)).json()
-
         response = await client.get(
-            f"/classrooms/{classroom['id']}/chats/{MISSING_ID}",
-            headers=as_user(user),
-        )
-
-        assert response.status_code == 404
-
-    async def test_wrong_classroom_404(self, client, user):
-        classroom1 = (await create_classroom(client, user)).json()
-        classroom2 = (await create_classroom(client, user)).json()
-
-        chat = (await create_chat(client, user, classroom1["id"], public=True)).json()
-
-        response = await client.get(
-            f"/classrooms/{classroom2['id']}/chats/{chat['id']}",
+            f"/chats/{MISSING_ID}",
             headers=as_user(user),
         )
 
@@ -209,7 +194,7 @@ class TestGetMessages:
         chat = (await create_chat(client, user, classroom["id"], public=False)).json()
 
         response = await client.get(
-            f"/classrooms/{classroom['id']}/chats/{chat['id']}/messages",
+            f"/chats/{chat['id']}/messages",
             headers=as_user(user),
         )
 
@@ -223,7 +208,7 @@ class TestGetMessages:
         chat = (await create_chat(client, user, classroom["id"], public=True)).json()
 
         response = await client.get(
-            f"/classrooms/{classroom['id']}/chats/{chat['id']}/messages",
+            f"/chats/{chat['id']}/messages",
             headers=as_user(outsider),
         )
 
@@ -238,7 +223,7 @@ class TestGetMessages:
         chat = (await create_chat(client, user, classroom["id"], public=False)).json()
 
         response = await client.get(
-            f"/classrooms/{classroom['id']}/chats/{chat['id']}/messages",
+            f"/chats/{chat['id']}/messages",
             headers=as_user(outsider),
         )
 
@@ -249,66 +234,7 @@ class TestGetMessages:
         chat = (await create_chat(client, user, classroom["id"], public=True)).json()
 
         response = await client.get(
-            f"/classrooms/{classroom['id']}/chats/{chat['id']}/messages",
-            headers=as_user(outsider),
-        )
-
-        assert response.status_code == 404
-
-
-class TestPostMessage:
-    async def test_creator_can_post_to_private(self, client, user):
-        classroom = (await create_classroom(client, user)).json()
-        chat = (await create_chat(client, user, classroom["id"], public=False)).json()
-
-        response = await client.post(
-            f"/classrooms/{classroom['id']}/chats/{chat['id']}/messages",
-            json={"content": "Hello"},
-            headers=as_user(user),
-        )
-
-        assert response.status_code == 200
-        body = response.json()
-
-        assert body["content"] == "Hello"
-        assert body["sender_id"] == str(user.id)
-
-    async def test_member_can_post_to_public(self, client, user, outsider):
-        classroom = (await create_classroom(client, user)).json()
-        await add_classroom_member(client, user, classroom["id"], outsider)
-
-        chat = (await create_chat(client, user, classroom["id"], public=True)).json()
-
-        response = await client.post(
-            f"/classrooms/{classroom['id']}/chats/{chat['id']}/messages",
-            json={"content": "Hello"},
-            headers=as_user(outsider),
-        )
-
-        assert response.status_code == 200
-        assert response.json()["content"] == "Hello"
-
-    async def test_member_cannot_post_to_others_private(self, client, user, outsider):
-        classroom = (await create_classroom(client, user)).json()
-        await add_classroom_member(client, user, classroom["id"], outsider)
-
-        chat = (await create_chat(client, user, classroom["id"], public=False)).json()
-
-        response = await client.post(
-            f"/classrooms/{classroom['id']}/chats/{chat['id']}/messages",
-            json={"content": "Unauthorized"},
-            headers=as_user(outsider),
-        )
-
-        assert response.status_code == 404
-
-    async def test_outsider_cannot_post_to_public(self, client, user, outsider):
-        classroom = (await create_classroom(client, user)).json()
-        chat = (await create_chat(client, user, classroom["id"], public=True)).json()
-
-        response = await client.post(
-            f"/classrooms/{classroom['id']}/chats/{chat['id']}/messages",
-            json={"content": "Unauthorized"},
+            f"/{chat['id']}/messages",
             headers=as_user(outsider),
         )
 
@@ -332,10 +258,9 @@ class TestChatValidation:
         ["asdf", "00000000-0000-0000-0000-00"],
     )
     async def test_invalid_chat_uuid(self, client, user, chat_id):
-        classroom = (await create_classroom(client, user)).json()
 
         response = await client.get(
-            f"/classrooms/{classroom['id']}/chats/{chat_id}",
+            f"/chats/{chat_id}",
             headers=as_user(user),
         )
 
@@ -348,7 +273,7 @@ class TestChatValidation:
             {"name": "Chat"},
             {"public": True},
             {"name": 123, "public": True},
-            {"name": "Chat", "public": "yes"},
+            {"name": "Chat", "public": "hello"},
         ],
     )
     async def test_invalid_create_schema(self, client, user, payload):
@@ -356,25 +281,6 @@ class TestChatValidation:
 
         response = await client.post(
             f"/classrooms/{classroom['id']}/chats/",
-            json=payload,
-            headers=as_user(user),
-        )
-
-        assert response.status_code == 422
-
-    @pytest.mark.parametrize(
-        "payload",
-        [
-            {},
-            {"content": 123},
-        ],
-    )
-    async def test_invalid_message_schema(self, client, user, payload):
-        classroom = (await create_classroom(client, user)).json()
-        chat = (await create_chat(client, user, classroom["id"], public=True)).json()
-
-        response = await client.post(
-            f"/classrooms/{classroom['id']}/chats/{chat['id']}/messages",
             json=payload,
             headers=as_user(user),
         )

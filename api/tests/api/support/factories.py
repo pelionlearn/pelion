@@ -25,7 +25,7 @@ async def create_chat(
 
 async def add_classroom_member(client, user: User, classroom_id, member: User):
     response = await client.post(
-        f"/classrooms/{classroom_id}/users/{member.iid}",
+        f"/classrooms/{classroom_id}/users/{member.id}",
         headers=as_user(user)
     )
     return response
