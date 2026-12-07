@@ -1,5 +1,5 @@
 from uuid import UUID
-from fastapi import Depends
+from fastapi import Depends, WebSocketException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from db import repositories
@@ -41,7 +41,11 @@ async def require_document_in_class(
 
     return document
 
-async def is_chat_member(chat_id: UUID, user: User, db: AsyncSession):
+async def require_chat_member(
+    chat_id: UUID,
+    user: User = Depends(current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
     chat = await db.get(Chat, chat_id)
     if chat is None:
         raise errors.NotFoundError("Chat not found")
@@ -56,17 +60,27 @@ async def is_chat_member(chat_id: UUID, user: User, db: AsyncSession):
     
     return chat
 
-
-async def require_chat_member(
-    chat_id: UUID,
-    user: User = Depends(current_active_user),
-    db: AsyncSession = Depends(get_db),
-):
-    return await is_chat_member(chat_id, user, db)
-
 async def require_ws_chat_member(
     chat_id: UUID,
     user: User = Depends(get_ws_user),
     db: AsyncSession = Depends(get_db),
 ):
-    return await is_chat_member(chat_id, user, db)
+    chat = await db.get(Chat, chat_id)
+    if chat is None:
+        raise WebSocketException(
+            code=status.WS_1008_POLICY_VIOLATION, reason="Chat not found"
+        )
+
+    if not await repositories.classroom_members.is_classroom_member(
+        db, chat.classroom_id, user.id
+    ):
+        raise WebSocketException(
+            code=status.WS_1008_POLICY_VIOLATION, reason="Chat not found"
+        )
+
+    if not chat.public and chat.creator_id != user.id:
+        raise WebSocketException(
+            code=status.WS_1008_POLICY_VIOLATION, reason="Chat not found"
+        )
+
+    return chat
