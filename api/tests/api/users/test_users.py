@@ -1,9 +1,10 @@
 from uuid import UUID
-from tests.conftest import as_user
-from tests.api.support.factories import create_classroom
 
+from tests.api.support.factories import create_classroom
+from tests.conftest import as_user
 
 MISSING_USER_ID = "00000000-0000-0000-0000-000000000000"
+
 
 class TestCurrentUser:
     async def test_get_me(self, client, user):
@@ -19,9 +20,7 @@ class TestCurrentUser:
 
     async def test_update_me(self, client, user):
         response = await client.patch(
-            "/users/me",
-            json={"name": "DifferentUser"},
-            headers=as_user(user)
+            "/users/me", json={"name": "DifferentUser"}, headers=as_user(user)
         )
 
         assert response.status_code == 200
@@ -42,6 +41,7 @@ class TestCurrentUser:
         assert len(classrooms) == 1
         assert classrooms[0]["id"] == classroom_id
         assert classrooms[0]["name"] == "Physics"
+
 
 class TestGetUser:
     async def test_get_another_user(self, client, user, outsider):
@@ -64,6 +64,7 @@ class TestGetUser:
 
         assert response.status_code == 422  # unprocessable entity
 
+
 class TestAuthorization:
     async def test_get_me_requires_auth(self, client):
         response = await client.get("/users/me")
@@ -72,3 +73,4 @@ class TestAuthorization:
     async def test_get_user_requires_auth(self, client, outsider):
         response = await client.get(f"/users/{outsider.id}")
         assert response.status_code == 401
+

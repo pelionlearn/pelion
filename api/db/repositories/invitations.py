@@ -1,22 +1,26 @@
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete
-from db.models import Invitation
-from uuid import UUID
-from exceptions import errors
 from datetime import datetime, timedelta
+from uuid import UUID
+
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from db.models import Invitation
+from exceptions import errors
+
 
 async def create_invitation(
-    db: AsyncSession, 
-    classroom_id: UUID, 
-    expires_in: timedelta = timedelta(days=7)
+    db: AsyncSession, classroom_id: UUID, expires_in: timedelta = timedelta(days=7)
 ):
-    invitation = Invitation(classroom_id=classroom_id, expires_at=datetime.now() + expires_in)
+    invitation = Invitation(
+        classroom_id=classroom_id, expires_at=datetime.now() + expires_in
+    )
 
     db.add(invitation)
     await db.flush()
     await db.refresh(invitation)
 
     return invitation
+
 
 async def get_valid_invitation(db: AsyncSession, invitation_id: UUID):
     now = datetime.now()
@@ -40,6 +44,7 @@ async def delete_invitation(db: AsyncSession, invitation_id: UUID):
         await db.delete(invitation)
         await db.flush()
 
+
 async def delete_expired_invitations(db: AsyncSession) -> int:
     now = datetime.now()
 
@@ -51,3 +56,4 @@ async def delete_expired_invitations(db: AsyncSession) -> int:
     await db.commit()
 
     return result.rowcount
+

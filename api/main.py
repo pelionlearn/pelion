@@ -2,13 +2,19 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import IntegrityError
 
-from routers import users, documents, classroom_members, classrooms, coref, chats, chats_websockets, invitations
+from auth.authentication import OAUTH_SECRET, auth_backend, fastapi_users, google_client
 from exceptions import errors, handlers
-
-from auth.authentication import fastapi_users, auth_backend
+from routers import (
+    chats,
+    chats_websockets,
+    classroom_members,
+    classrooms,
+    coref,
+    documents,
+    invitations,
+    users,
+)
 from schemas.users import UserCreate, UserRead
-from auth.authentication import google_client, OAUTH_SECRET
-
 
 app = FastAPI(root_path="/api")
 
@@ -26,7 +32,9 @@ app.add_middleware(
 app.add_exception_handler(errors.NotFoundError, handlers.not_found_handler)
 app.add_exception_handler(errors.AuthorizationError, handlers.authorization_handler)
 app.add_exception_handler(errors.NotFoundError, handlers.not_found_handler)
-app.add_exception_handler(errors.ExternalServiceError, handlers.external_service_handler)
+app.add_exception_handler(
+    errors.ExternalServiceError, handlers.external_service_handler
+)
 app.add_exception_handler(IntegrityError, handlers.integrity_error_handler)
 
 # users route with fastapi users

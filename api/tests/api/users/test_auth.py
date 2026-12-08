@@ -1,7 +1,9 @@
-import pytest
-from uuid import UUID
-from db.models import User
 import re
+from uuid import UUID
+
+import pytest
+
+from db.models import User
 from tests.api.support.mocks import emails
 
 VALID_PAYLOAD = {
@@ -10,28 +12,28 @@ VALID_PAYLOAD = {
     "password": "examplepassword",
 }
 
+
 class TestRegister:
     async def test_register(self, client):
-        response = await client.post(
-            "/auth/register",
-            json=VALID_PAYLOAD
-        )
+        response = await client.post("/auth/register", json=VALID_PAYLOAD)
 
         assert response.status_code == 201
 
     async def test_double_register(self, client):
-        await client.post(
-            "/auth/register",
-            json=VALID_PAYLOAD
-        )
+        await client.post("/auth/register", json=VALID_PAYLOAD)
 
         # register with same email, different name/password
         response = await client.post(
             "/auth/register",
-            json={"name": "username", "email": VALID_PAYLOAD["email"], "password": "testing123"}
+            json={
+                "name": "username",
+                "email": VALID_PAYLOAD["email"],
+                "password": "testing123",
+            },
         )
 
         assert response.status_code == 400
+
 
 class TestValidation:
     @pytest.mark.parametrize(
@@ -53,6 +55,7 @@ class TestValidation:
 
         assert response.status_code == 422
 
+
 class TestVerifyEmail:
     async def test_request_sends_email(self, client, emails):
         register = await client.post("/auth/register", json=VALID_PAYLOAD)
@@ -60,8 +63,7 @@ class TestVerifyEmail:
         assert register.json()["is_verified"] is False
 
         response = await client.post(
-            "/auth/request-verify-token",
-            json={"email": VALID_PAYLOAD["email"]}
+            "/auth/request-verify-token", json={"email": VALID_PAYLOAD["email"]}
         )
         assert response.status_code == 202
         assert len(emails) == 1
@@ -98,8 +100,8 @@ class TestVerificationState:
         register = await client.post("/auth/register", json=VALID_PAYLOAD)
 
         response = await client.get(
-            "/users/me",
-            headers={"X-Test-User": register.json()["id"]}
+            "/users/me", headers={"X-Test-User": register.json()["id"]}
         )
 
         assert response.status_code == 403
+

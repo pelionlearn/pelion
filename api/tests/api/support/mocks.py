@@ -1,5 +1,6 @@
 import pytest
 
+
 @pytest.fixture()
 def emails(monkeypatch):
     sent = []
@@ -9,3 +10,4 @@ def emails(monkeypatch):
 
     monkeypatch.setattr("services.email.send_email", fake_send_email)
     return sent
+

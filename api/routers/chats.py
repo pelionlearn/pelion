@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends
 from uuid import UUID
 
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from auth.authorization import require_chat_member, require_classroom_member
+
 from auth.authentication import current_active_user
+from auth.authorization import require_chat_member, require_classroom_member
 from db import repositories
 from db.database import get_db
 from db.models import User
@@ -21,7 +22,9 @@ async def create_chat(
     _: None = Depends(require_classroom_member),
     db: AsyncSession = Depends(get_db),
 ):
-    return await repositories.chats.create_chat(db, classroom_id, user.id, chat.name, chat.public)
+    return await repositories.chats.create_chat(
+        db, classroom_id, user.id, chat.name, chat.public
+    )
 
 
 @router.get("/classrooms/{classroom_id}/chats", response_model=list[ChatRead])
@@ -50,3 +53,4 @@ async def get_messages(
     db: AsyncSession = Depends(get_db),
 ):
     return await repositories.chats.get_messages(db, chat_id)
+

@@ -1,7 +1,9 @@
+from uuid import UUID
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from db.models import Document, Classroom
-from uuid import UUID
+
+from db.models import Classroom, Document
 from exceptions import errors
 
 

@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends
 from uuid import UUID
 
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from auth.authorization import require_classroom_member, require_classroom_owner
+
 from auth.authentication import current_active_user
+from auth.authorization import require_classroom_member, require_classroom_owner
 from db import repositories
 from db.database import get_db
 from schemas.users import UserRead
@@ -15,13 +16,14 @@ router = APIRouter(tags=["ClassMembers"])
 async def create_invitation(
     classroom_id: UUID,
     _: None = Depends(require_classroom_owner),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     invitation = await repositories.invitations.create_invitation(
         db,
         classroom_id,
     )
     return invitation.id
+
 
 # POST invitation (api call) instead of GET, redirect is a frontend problem fr
 @router.post("/invitations/{invitation_id}/redeem")
@@ -37,3 +39,4 @@ async def redeem_invitation_api(
     )
 
     return invitation.classroom_id
+

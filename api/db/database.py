@@ -1,9 +1,10 @@
-import os
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
-from db.base import Base
-import db.models  # registers models with Base
 import asyncio
+import os
 
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+import db.models  # registers models with Base
+from db.base import Base
 
 DB_NAME = os.environ["POSTGRES_DB"]
 DB_USER = os.environ["POSTGRES_USER"]

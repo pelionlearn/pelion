@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends
 from uuid import UUID
 
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from auth.authorization import require_classroom_member, require_classroom_owner
 from db import repositories
 from db.database import get_db

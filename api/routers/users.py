@@ -1,13 +1,14 @@
-from fastapi import APIRouter, Depends
 from uuid import UUID
 
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from auth.authentication import current_active_user
 from db import repositories
 from db.database import get_db
 from db.models import User
-from schemas.users import UserRead, UserUpdate
 from schemas.classrooms import ClassroomResponse
-from auth.authentication import current_active_user
+from schemas.users import UserRead, UserUpdate
 
 router = APIRouter(prefix="/users", tags=["Users"])
 

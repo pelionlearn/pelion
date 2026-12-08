@@ -1,5 +1,6 @@
 import os
 from uuid import UUID
+
 from fastapi import Depends, Request, Response, WebSocket, WebSocketException, status
 from fastapi_users import BaseUserManager, FastAPIUsers, UUIDIDMixin, models
 from fastapi_users.authentication import AuthenticationBackend, CookieTransport
@@ -8,10 +9,10 @@ from fastapi_users.authentication.strategy.db import (
 )
 from fastapi_users.db import SQLAlchemyUserDatabase
 from fastapi_users_db_sqlalchemy.access_token import SQLAlchemyAccessTokenDatabase
-from db.database import get_db
-from db.models import User, AccessToken, OAuthAccount
 from httpx_oauth.clients.google import GoogleOAuth2
 
+from db.database import get_db
+from db.models import AccessToken, OAuthAccount, User
 from services import email
 
 # only used for reset password and verification email tokens, not main authentication method
@@ -147,6 +148,7 @@ current_superuser = fastapi_users.current_user(
     superuser=True,
 )
 
+
 async def get_ws_user(
     websocket: WebSocket,
     user_manager=Depends(get_user_manager),
@@ -169,3 +171,4 @@ async def get_ws_user(
         )
 
     return user
+

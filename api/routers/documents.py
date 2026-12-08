@@ -1,9 +1,14 @@
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from uuid import UUID
 
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from auth.authorization import require_classroom_member, require_document_in_class, require_classroom_owner
+
+from auth.authorization import (
+    require_classroom_member,
+    require_classroom_owner,
+    require_document_in_class,
+)
 from db import repositories
 from db.database import get_db
 from schemas.documents import DocumentResponse

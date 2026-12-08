@@ -1,14 +1,16 @@
-from datetime import datetime
 import uuid
+from datetime import datetime
 from typing import List
-from sqlalchemy import DateTime, ForeignKey, String, Text
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-from db.base import Base
+
 from fastapi_users.db import (
-    SQLAlchemyBaseUserTableUUID,
     SQLAlchemyBaseOAuthAccountTableUUID,
+    SQLAlchemyBaseUserTableUUID,
 )
 from fastapi_users_db_sqlalchemy.access_token import SQLAlchemyBaseAccessTokenTableUUID
+from sqlalchemy import DateTime, ForeignKey, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from db.base import Base
 
 
 class OAuthAccount(SQLAlchemyBaseOAuthAccountTableUUID, Base):
@@ -64,10 +66,9 @@ class Classroom(Base):
     owner: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
 
     invitations: Mapped[list["Invitation"]] = relationship(
-        back_populates="classroom",
-        cascade="delete, delete-orphan",
-        lazy="raise"
+        back_populates="classroom", cascade="delete, delete-orphan", lazy="raise"
     )
+
 
 class Invitation(Base):
     __tablename__ = "invitations"
@@ -75,9 +76,7 @@ class Invitation(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
 
     classroom_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("classrooms.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True
+        ForeignKey("classrooms.id", ondelete="CASCADE"), nullable=False, index=True
     )
 
     expires_at: Mapped[datetime] = mapped_column(
@@ -153,11 +152,10 @@ class ChatMessage(Base):
     )
 
     sender_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("users.id", ondelete="SET NULL"),
-        nullable=True
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
 
-    role: Mapped[str] = mapped_column(String(20), nullable=False) # TODO: use an enum
+    role: Mapped[str] = mapped_column(String(20), nullable=False)  # TODO: use an enum
 
     content: Mapped[str] = mapped_column(Text)
 

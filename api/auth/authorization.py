@@ -1,11 +1,13 @@
 from uuid import UUID
+
 from fastapi import Depends, WebSocketException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from auth.authentication import current_active_user, get_ws_user
 from db import repositories
 from db.database import get_db
 from db.models import Chat, User
-from auth.authentication import current_active_user, get_ws_user
 from exceptions import errors
 
 
@@ -19,15 +21,17 @@ async def require_classroom_member(
     ):
         raise errors.NotFoundError("Classroom not found")
 
+
 async def require_classroom_owner(
-    classroom_id: UUID, 
-    current_user: User = Depends(current_active_user), 
-    db: AsyncSession = Depends(get_db)
+    classroom_id: UUID,
+    current_user: User = Depends(current_active_user),
+    db: AsyncSession = Depends(get_db),
 ):
     if not await repositories.classrooms.is_classroom_owner(
         db, classroom_id, current_user.id
     ):
         raise errors.AuthorizationError("Requires owner permissions")
+
 
 async def require_document_in_class(
     classroom_id: UUID,
@@ -40,6 +44,7 @@ async def require_document_in_class(
         raise errors.NotFoundError("Document not found")
 
     return document
+
 
 async def require_chat_member(
     chat_id: UUID,
@@ -54,11 +59,12 @@ async def require_chat_member(
         db, chat.classroom_id, user.id
     ):
         raise errors.NotFoundError("Chat not found")
-    
+
     if not chat.public and chat.creator_id != user.id:
         raise errors.NotFoundError("Chat not found")
-    
+
     return chat
+
 
 async def require_ws_chat_member(
     chat_id: UUID,
@@ -84,3 +90,4 @@ async def require_ws_chat_member(
         )
 
     return chat
+

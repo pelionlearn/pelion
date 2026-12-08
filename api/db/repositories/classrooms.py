@@ -1,6 +1,8 @@
-from sqlalchemy.ext.asyncio import AsyncSession
-from db.models import Classroom
 from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from db.models import Classroom
 from db.repositories.classroom_members import add_classroom_member
 from exceptions import errors
 
@@ -41,6 +43,7 @@ async def rename_classroom(db: AsyncSession, id: UUID, name: str):
 
     return class_obj
 
+
 async def set_classroom_owner(db: AsyncSession, classroom_id: UUID, user_id: UUID):
     obj = await db.get(Classroom, classroom_id)
     if obj is None:
@@ -52,9 +55,11 @@ async def set_classroom_owner(db: AsyncSession, classroom_id: UUID, user_id: UUI
 
     return obj
 
+
 async def is_classroom_owner(db: AsyncSession, classroom_id: UUID, user_id: UUID):
     obj = await db.get(Classroom, classroom_id)
     if obj is None:
         raise errors.NotFoundError(f"Classroom {id} not found")
 
     return obj.owner == user_id
+

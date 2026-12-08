@@ -1,8 +1,10 @@
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, exists
-from sqlalchemy.orm import selectinload
-from db.models import Classroom, ClassroomMember
 from uuid import UUID
+
+from sqlalchemy import exists, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from db.models import Classroom, ClassroomMember
 from exceptions import errors
 
 

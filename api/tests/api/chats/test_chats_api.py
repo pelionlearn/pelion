@@ -1,19 +1,14 @@
-import pytest
-from tests.conftest import as_user
-from tests.api.support.factories import create_classroom, MISSING_ID
-
-
 from uuid import UUID
 
 import pytest
 
-from tests.conftest import as_user
 from tests.api.support.factories import (
-    create_classroom,
-    create_chat,
-    add_classroom_member,
     MISSING_ID,
+    add_classroom_member,
+    create_chat,
+    create_classroom,
 )
+from tests.conftest import as_user
 
 
 class TestCreateChat:

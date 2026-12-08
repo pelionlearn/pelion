@@ -26,7 +26,9 @@ class FakeWebSocket:
 
 
 class TestChatWebSocket:
-    async def _make_chat(self, db_session, *, classroom_id, creator_id, name="Test chat"):
+    async def _make_chat(
+        self, db_session, *, classroom_id, creator_id, name="Test chat"
+    ):
         chat = await repositories.chats.create_chat(
             db_session,
             classroom_id=classroom_id,
@@ -44,7 +46,9 @@ class TestChatWebSocket:
         await repositories.classroom_members.add_classroom_member(
             db_session, classroom.id, outsider.id
         )
-        chat = await self._make_chat(db_session, classroom_id=classroom.id, creator_id=user.id)
+        chat = await self._make_chat(
+            db_session, classroom_id=classroom.id, creator_id=user.id
+        )
 
         listener = FakeWebSocket([])
         sender = FakeWebSocket([{"content": "hello"}])
@@ -64,15 +68,21 @@ class TestChatWebSocket:
         finally:
             connections.pop(chat.id, None)
 
-    async def test_message_not_broadcast_to_other_chat(self, db_session, user, outsider):
+    async def test_message_not_broadcast_to_other_chat(
+        self, db_session, user, outsider
+    ):
         classroom = await repositories.classrooms.create_classroom(
             db_session, name="Computer Science", color="#00FF00", user_id=user.id
         )
         await repositories.classroom_members.add_classroom_member(
             db_session, classroom.id, outsider.id
         )
-        chat_a = await self._make_chat(db_session, classroom_id=classroom.id, creator_id=user.id, name="Chat A")
-        chat_b = await self._make_chat(db_session, classroom_id=classroom.id, creator_id=user.id, name="Chat B")
+        chat_a = await self._make_chat(
+            db_session, classroom_id=classroom.id, creator_id=user.id, name="Chat A"
+        )
+        chat_b = await self._make_chat(
+            db_session, classroom_id=classroom.id, creator_id=user.id, name="Chat B"
+        )
 
         listener_in_chat_a = FakeWebSocket([])
         listener_in_chat_b = FakeWebSocket([])
@@ -92,15 +102,21 @@ class TestChatWebSocket:
             connections.pop(chat_a.id, None)
             connections.pop(chat_b.id, None)
 
-    async def test_broadcast_only_to_members_in_same_chat(self, db_session, user, outsider):
+    async def test_broadcast_only_to_members_in_same_chat(
+        self, db_session, user, outsider
+    ):
         classroom = await repositories.classrooms.create_classroom(
             db_session, name="Computer Science", color="#00FF00", user_id=user.id
         )
         await repositories.classroom_members.add_classroom_member(
             db_session, classroom.id, outsider.id
         )
-        chat_a = await self._make_chat(db_session, classroom_id=classroom.id, creator_id=user.id, name="Chat A")
-        chat_b = await self._make_chat(db_session, classroom_id=classroom.id, creator_id=user.id, name="Chat B")
+        chat_a = await self._make_chat(
+            db_session, classroom_id=classroom.id, creator_id=user.id, name="Chat A"
+        )
+        chat_b = await self._make_chat(
+            db_session, classroom_id=classroom.id, creator_id=user.id, name="Chat B"
+        )
 
         listener_a1 = FakeWebSocket([])
         listener_a2 = FakeWebSocket([])
@@ -115,7 +131,10 @@ class TestChatWebSocket:
 
             assert [m["content"] for m in listener_a1.sent] == ["hello A"]
             assert [m["content"] for m in listener_a2.sent] == ["hello A"]
-            assert all(m["chat_id"] == str(chat_a.id) for m in listener_a1.sent + listener_a2.sent)
+            assert all(
+                m["chat_id"] == str(chat_a.id)
+                for m in listener_a1.sent + listener_a2.sent
+            )
 
             assert listener_b.sent == []
             assert sender.sent == []
@@ -127,7 +146,9 @@ class TestChatWebSocket:
         classroom = await repositories.classrooms.create_classroom(
             db_session, name="Computer Science", color="#00FF00", user_id=user.id
         )
-        chat = await self._make_chat(db_session, classroom_id=classroom.id, creator_id=user.id)
+        chat = await self._make_chat(
+            db_session, classroom_id=classroom.id, creator_id=user.id
+        )
 
         listener = FakeWebSocket([])
         sender = FakeWebSocket([{"content": "first"}, {"content": "second"}])
@@ -146,7 +167,9 @@ class TestChatWebSocket:
         classroom = await repositories.classrooms.create_classroom(
             db_session, name="Computer Science", color="#00FF00", user_id=user.id
         )
-        chat = await self._make_chat(db_session, classroom_id=classroom.id, creator_id=user.id)
+        chat = await self._make_chat(
+            db_session, classroom_id=classroom.id, creator_id=user.id
+        )
 
         sender = FakeWebSocket([{"content": "hello"}])
 
@@ -161,7 +184,9 @@ class TestChatWebSocket:
         classroom = await repositories.classrooms.create_classroom(
             db_session, name="Computer Science", color="#00FF00", user_id=user.id
         )
-        chat = await self._make_chat(db_session, classroom_id=classroom.id, creator_id=user.id)
+        chat = await self._make_chat(
+            db_session, classroom_id=classroom.id, creator_id=user.id
+        )
 
         sender = FakeWebSocket([])  # disconnects immediately (no messages)
 
@@ -172,11 +197,15 @@ class TestChatWebSocket:
         finally:
             connections.pop(chat.id, None)
 
-    async def test_disconnect_keeps_other_connections_in_same_chat(self, db_session, user):
+    async def test_disconnect_keeps_other_connections_in_same_chat(
+        self, db_session, user
+    ):
         classroom = await repositories.classrooms.create_classroom(
             db_session, name="Computer Science", color="#00FF00", user_id=user.id
         )
-        chat = await self._make_chat(db_session, classroom_id=classroom.id, creator_id=user.id)
+        chat = await self._make_chat(
+            db_session, classroom_id=classroom.id, creator_id=user.id
+        )
 
         listener = FakeWebSocket([])
         sender = FakeWebSocket([])  # disconnects immediately

@@ -1,15 +1,18 @@
-import pytest
-from httpx import AsyncClient, ASGITransport
-from sqlalchemy.ext.asyncio import AsyncSession
-from db.models import User
-from main import app
-from db.base import Base
-from db.database import engine, get_db
-from auth.authentication import current_active_user
-from fastapi import Request, HTTPException
 from uuid import UUID
 
+import pytest
+from fastapi import HTTPException, Request
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from auth.authentication import current_active_user
+from db.base import Base
+from db.database import engine, get_db
+from db.models import User
+from main import app
+
 ### SESSION AND CLIENT FIXTURES
+
 
 @pytest.fixture
 async def db_session():
@@ -19,10 +22,7 @@ async def db_session():
         transaction = await connection.begin()
 
         # new session bound to the db.database engine connection
-        session = AsyncSession(
-            bind=connection,
-            expire_on_commit=False
-        )
+        session = AsyncSession(bind=connection, expire_on_commit=False)
 
         try:
             yield session
@@ -58,20 +58,31 @@ async def client(db_session):
     finally:
         app.dependency_overrides.clear()
 
+
 async def make_user(db_session, email, name):
-    user = User(email=email, name=name, hashed_password="unnecessary", is_active=True, is_verified=True)
+    user = User(
+        email=email,
+        name=name,
+        hashed_password="unnecessary",
+        is_active=True,
+        is_verified=True,
+    )
     db_session.add(user)
     await db_session.flush()
     await db_session.refresh(user)
     return user
 
+
 @pytest.fixture
 async def user(db_session):
     return await make_user(db_session, "user@example.com", "Owner")
+
 
 @pytest.fixture
 async def outsider(db_session):
     return await make_user(db_session, "outsider@example.com", "Outsider")
 
+
 def as_user(user):
     return {"X-Test-User": str(user.id)}
+

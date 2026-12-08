@@ -1,13 +1,12 @@
 from fastapi import APIRouter
 
-from workers.celery_app import celery_app
-
 from schemas.coref import (
-    CorefResolveSubmitRequest,
-    CorefResolveSubmitResponse,
     CorefResolveStatusRequest,
     CorefResolveStatusResponse,
+    CorefResolveSubmitRequest,
+    CorefResolveSubmitResponse,
 )
+from workers.celery_app import celery_app
 
 router = APIRouter(prefix="/coref", tags=["Coref"])
 
