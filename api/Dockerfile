@@ -28,7 +28,9 @@ RUN uv sync --frozen
 
 FROM ubuntu:26.10 AS runner-image
 
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    libreoffice \
     && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --create-home myuser
