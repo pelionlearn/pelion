@@ -25,6 +25,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import Members from "./dashboard/classroom/Members.tsx";
 import DocumentViewer from "./dashboard/classroom/DocumentViewer.tsx";
+import RedeemInvitation from "./RedeemInvitation.tsx";
 
 const router = createBrowserRouter([
     {
@@ -85,13 +86,17 @@ const router = createBrowserRouter([
                     },
                     {
                         path: "members",
-                        element: <Members />
+                        element: <Members />,
                     },
                     {
                         path: "quizzes",
                         element: <ClassroomPageNotFound />,
                     },
                 ],
+            },
+            {
+                path: "/invitations/:invitation_id",
+                element: <RedeemInvitation />,
             },
         ],
     },
