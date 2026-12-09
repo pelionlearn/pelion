@@ -7,6 +7,7 @@ from auth.authentication import current_active_user
 from auth.authorization import require_classroom_member, require_classroom_owner
 from db import repositories
 from db.database import get_db
+from db.models import User
 from schemas.users import UserRead
 
 router = APIRouter(tags=["ClassMembers"])
@@ -29,7 +30,7 @@ async def create_invitation(
 @router.post("/invitations/{invitation_id}/redeem")
 async def redeem_invitation_api(
     invitation_id: UUID,
-    user: None = Depends(current_active_user),
+    user: User = Depends(current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
     invitation = await repositories.invitations.get_valid_invitation(db, invitation_id)
@@ -39,4 +40,3 @@ async def redeem_invitation_api(
     )
 
     return invitation.classroom_id
-
