@@ -26,7 +26,6 @@ export function useClassroomMembers(classroomId?: string) {
     });
 }
 export function useCreateInvitation(classroomId?: string) {
-    const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async () => {
             if (!classroomId) throw new Error("No classroom selected");
