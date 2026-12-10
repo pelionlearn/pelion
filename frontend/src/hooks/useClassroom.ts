@@ -16,7 +16,7 @@ export function useClassroom(classroomId?: string) {
 
 export function useClassroomMembers(classroomId?: string) {
     return useQuery<UserType[]>({
-        queryKey: ["classroom", "classroomId", "users"],
+        queryKey: ["classroom", classroomId, "users"],
         queryFn: async () => {
             const res = await fetch(`/api/classrooms/${classroomId}/users`);
             if (!res.ok) throw new Error(`Request failed: ${res.status}`);
