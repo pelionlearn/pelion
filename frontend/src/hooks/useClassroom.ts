@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ClassroomType } from "../types/classroom";
 import type { UserType } from "../types/user";
 
@@ -23,5 +23,24 @@ export function useClassroomMembers(classroomId?: string) {
             return res.json();
         },
         enabled: !!classroomId,
+    });
+}
+export function useCreateInvitation(classroomId?: string) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async () => {
+            if (!classroomId) throw new Error("No classroom selected");
+
+            const response = await fetch(`/api/classrooms/${classroomId}/invitations/`, {
+                method: "POST",
+                credentials: "include",
+            });
+
+            if (!response.ok) {
+                throw new Error(`Failed to create invitation`);
+            }
+
+            return response.json();
+        },
     });
 }
