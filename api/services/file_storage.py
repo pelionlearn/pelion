@@ -72,6 +72,9 @@ async def save_file(
 
     # TODO: add error handling for failure to write
 
+    # TODO: return now, parse and chunk later
+    # bg task, with retries
+    # currently, api call takes a while bc of ocr, and it appears to the frontend like a slow upload
     try:
         text = parser.parse(str(destination)).text
     except ParseError:

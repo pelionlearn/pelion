@@ -8,6 +8,7 @@ from db.models import Invitation
 from exceptions import errors
 
 
+# TODO: if theres already an invitation for this class, maybe use that instead of making a new one
 async def create_invitation(
     db: AsyncSession, classroom_id: UUID, expires_in: timedelta = timedelta(days=7)
 ):
@@ -56,4 +57,3 @@ async def delete_expired_invitations(db: AsyncSession) -> int:
     await db.commit()
 
     return result.rowcount
-
