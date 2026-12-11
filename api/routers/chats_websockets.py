@@ -47,11 +47,9 @@ async def chat_ws(
             )
 
             for conn in connections[chat_id]:
-                if conn != websocket:
-                    await conn.send_json(serialized_message)
+                await conn.send_json(serialized_message)
 
     except WebSocketDisconnect:
         connections[chat_id].discard(websocket)
         if not connections[chat_id]:
             del connections[chat_id]
-

@@ -27,6 +27,10 @@ async def create_chat(
     )
 
 
+# TODO: delete chat endpoint
+# might need require_chat_owner() auth dependency (different from require_classroom_owner())
+
+
 @router.get("/classrooms/{classroom_id}/chats", response_model=list[ChatRead])
 async def get_chats(
     classroom_id: UUID,
@@ -53,4 +57,3 @@ async def get_messages(
     db: AsyncSession = Depends(get_db),
 ):
     return await repositories.chats.get_messages(db, chat_id)
-

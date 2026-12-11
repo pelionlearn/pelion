@@ -64,7 +64,7 @@ class TestChatWebSocket:
             assert msg["chat_id"] == str(chat.id)
             assert msg["sender_id"] == str(user.id)
 
-            assert sender.sent == []
+            assert [m["content"] for m in sender.sent] == ["hello"]
         finally:
             connections.pop(chat.id, None)
 
@@ -137,7 +137,7 @@ class TestChatWebSocket:
             )
 
             assert listener_b.sent == []
-            assert sender.sent == []
+            assert [m["content"] for m in sender.sent] == ["hello A"]
         finally:
             connections.pop(chat_a.id, None)
             connections.pop(chat_b.id, None)
@@ -159,7 +159,7 @@ class TestChatWebSocket:
 
             assert [m["content"] for m in listener.sent] == ["first", "second"]
             assert all(m["chat_id"] == str(chat.id) for m in listener.sent)
-            assert sender.sent == []
+            assert [m["content"] for m in sender.sent] == ["first", "second"]
         finally:
             connections.pop(chat.id, None)
 
@@ -176,7 +176,7 @@ class TestChatWebSocket:
         try:
             await chat_ws(sender, chat.id, user, None, db_session)
 
-            assert sender.sent == []
+            assert [m["content"] for m in sender.sent] == ["hello"]
         finally:
             connections.pop(chat.id, None)
 
