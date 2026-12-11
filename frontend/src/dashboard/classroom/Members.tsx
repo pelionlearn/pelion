@@ -20,7 +20,7 @@ function Members() {
 
         invitation.mutate(undefined, {
             onSuccess: invitationId => {
-                setInvitationLink(`${window.location.origin}/invitation/${invitationId}`);
+                setInvitationLink(`${window.location.origin}/invitations/${invitationId}`);
                 setInvitationOpen(true);
             },
         });
