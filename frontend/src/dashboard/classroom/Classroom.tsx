@@ -1,6 +1,5 @@
 import { Outlet, useNavigate, useLocation, Link, useParams } from "react-router-dom";
 import { motion } from "motion/react";
-import { useClassroomChats } from "../../hooks/useClassroomChats";
 import { useClassroom } from "../../hooks/useClassroom";
 
 function Classroom() {
@@ -9,10 +8,10 @@ function Classroom() {
     const { classroomId } = useParams();
 
     const { data: classroom } = useClassroom(classroomId);
-    const { data: chats } = useClassroomChats(classroomId);
 
     const items: [string, string, string][] = [
         ["user-tie", "Tutor", "tutor"],
+        ["comments", "Chats", "chats"],
         ["note-sticky", "Notes", "notes"],
         ["question", "Quizzes", "quizzes"],
         ["users", "Members", "members"]
@@ -65,25 +64,6 @@ function Classroom() {
                             {name}
                         </motion.button>
                     ))} */}
-
-                    {chats && chats.length !== 0 && (
-                        <p className="mt-6 ml-2 mb-2 text-primary">Tutor</p>
-                    )}
-
-                    {chats &&
-                        [...chats].reverse().map(chat => (
-                            <motion.button
-                                key={chat.id}
-                                onClick={() => navigate(`chat/${chat.id}`)}
-                                className={`
-                                    button-text cursor-pointer rounded-xl px-3 py-1.5 text-left
-                                    hover:text-primary hover:bg-dark
-                                    ${location.pathname.endsWith(`chat/${chat.id}`) ? "text-primary bg-dark" : ""}
-                                `}
-                            >
-                                {chat.name}
-                            </motion.button>
-                        ))}
 
                     {/* <p className="mt-6 ml-2 mb-2 text-primary">DMs</p>
 

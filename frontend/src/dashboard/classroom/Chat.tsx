@@ -1,8 +1,12 @@
 import { motion } from "motion/react";
 import { useLocation, useParams } from "react-router-dom";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useClassroomChat, useClassroomChatMessages, useSendClassroomChatMessage, type Message } from "../../hooks/useClassroomChats";
-
+import {
+    useClassroomChat,
+    useClassroomChatMessages,
+    useSendClassroomChatMessage,
+    type Message,
+} from "../../hooks/useClassroomChats";
 
 function Chat() {
     const initialLoad = useRef(true);
@@ -67,7 +71,15 @@ function Chat() {
             animate={{ opacity: 1, x: 0 }}
         >
             <div className="px-8 pt-6 pb-5 border-b border-white/10">
-                <h2 className="text-primary text-xl font-semibold">{chat?.name || chatId}</h2>
+                <div className="flex items-center gap-3">
+                    <h2 className="text-primary text-xl font-semibold">{chat?.name || chatId}</h2>
+
+                    {chat && (
+                        <span className="rounded-md bg-dark px-2 py-0.5 text-xs font-medium text-primary">
+                            {chat.public ? "Public" : "Tutor"}
+                        </span>
+                    )}
+                </div>
 
                 <p className="text-sm mt-1 text-primary">Pelion · You</p>
             </div>
@@ -125,7 +137,11 @@ function Chat() {
                         type="submit"
                         className="text-md cursor-pointer px-2 py-1 rounded-xl text-primary hover:opacity-70 hover:bg-primary/25 transition-opacity"
                     >
-                        {sendMessage.isPending ? "..." : <i className="fa-solid fa-arrow-right-long" />}
+                        {sendMessage.isPending ? (
+                            "..."
+                        ) : (
+                            <i className="fa-solid fa-arrow-right-long" />
+                        )}
                     </button>
                 </form>
             </div>

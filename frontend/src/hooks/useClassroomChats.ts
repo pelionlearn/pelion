@@ -9,6 +9,19 @@ export type Message = {
     created_at: string;
 };
 
+export type CreateChatInput = {
+    name: string;
+    public: boolean;
+};
+
+export function selectPublicChats(chats?: ChatType[]) {
+    return chats?.filter(chat => chat.public) ?? [];
+}
+
+export function selectTutorChats(chats?: ChatType[]) {
+    return chats?.filter(chat => !chat.public) ?? [];
+}
+
 export function useClassroomChats(classroomId?: string) {
     return useQuery<ChatType[]>({
         queryKey: ["classroom", classroomId, "chats"],
@@ -25,7 +38,7 @@ export function useClassroomChat(classroomId?: string, chatId?: string) {
     return useQuery<ChatType>({
         queryKey: ["classroom", classroomId, "chats", chatId],
         queryFn: async () => {
-            const res = await fetch(`/api/classrooms/${classroomId}/chats/${chatId}`);
+            const res = await fetch(`/api/chats/${chatId}`);
             if (!res.ok) throw new Error(`Request failed: ${res.status}`);
             return res.json();
         },
@@ -37,7 +50,7 @@ export function useClassroomChatMessages(classroomId?: string, chatId?: string) 
     return useQuery<Message[]>({
         queryKey: ["classroom", classroomId, "chats", chatId, "messages"],
         queryFn: async () => {
-            const res = await fetch(`/api/classrooms/${classroomId}/chats/${chatId}/messages`);
+            const res = await fetch(`/api/chats/${chatId}/messages`);
             if (!res.ok) throw new Error(`Request failed: ${res.status}`);
             return res.json();
         },
@@ -106,7 +119,7 @@ export function useSendClassroomChatMessage(classroomId?: string, chatId?: strin
 export function useCreateClassroomChat(classroomId?: string) {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async (chatName: string): Promise<Message> => {
+        mutationFn: async ({ name, public: isPublic }: CreateChatInput): Promise<ChatType> => {
             if (!classroomId) {
                 throw new Error("Missing classroom ID");
             }
@@ -116,7 +129,7 @@ export function useCreateClassroomChat(classroomId?: string) {
                 headers: {
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify({ name: chatName }),
+                body: JSON.stringify({ name, public: isPublic }),
             });
             
             if (!res.ok) throw new Error(`Request failed: ${res.status}`);

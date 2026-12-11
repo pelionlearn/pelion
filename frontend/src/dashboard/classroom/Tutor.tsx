@@ -3,7 +3,7 @@ import { useState, type KeyboardEvent } from "react";
 import { motion } from "motion/react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../auth";
-import { useCreateClassroomChat } from "../../hooks/useClassroomChats";
+import { useClassroomChats, useCreateClassroomChat, selectTutorChats } from "../../hooks/useClassroomChats";
 
 function Tutor() {
     const navigate = useNavigate();
@@ -14,6 +14,8 @@ function Tutor() {
 
     const [message, setMessage] = useState("");
     const createChat = useCreateClassroomChat(classroomId);
+    const { data: chats } = useClassroomChats(classroomId);
+    const tutorChats = [...selectTutorChats(chats)].reverse();
 
     function getGreeting() {
         const hour = new Date().getHours();
@@ -28,9 +30,9 @@ function Tutor() {
 
         const name = trimmed.slice(0, 13) + (trimmed.length > 13 ? "…" : "");
 
-        createChat.mutate(name, {
+        createChat.mutate({ name, public: false }, {
             onSuccess: (chat) => {
-                navigate(`/dashboard/classroom/${classroomId}/chat/${chat.id}`, {
+                navigate(`/dashboard/classroom/${classroomId}/tutor/${chat.id}`, {
                     state: { initialMessage: trimmed },
                 });
             },
@@ -80,6 +82,33 @@ function Tutor() {
                     Failed to start chat. Try again.
                 </p>
             )}
+
+            <div className="mt-12 max-w-2xl">
+                <h2 className="text-xl font-semibold mb-4">Your tutor chats</h2>
+
+                {tutorChats.length === 0 ? (
+                    <p className="text-text-secondary">
+                        No tutor chats yet. Ask something above to start one.
+                    </p>
+                ) : (
+                    <div className="flex flex-col gap-3">
+                        {tutorChats.map(chat => (
+                            <motion.button
+                                key={chat.id}
+                                onClick={() =>
+                                    navigate(
+                                        `/dashboard/classroom/${classroomId}/tutor/${chat.id}`
+                                    )
+                                }
+                                className="flex cursor-pointer items-center gap-3 rounded-xl border border-dark bg-white/5 px-4 py-3 text-left transition hover:border-primary/30 hover:bg-white/10"
+                            >
+                                <i className="fa-solid fa-user-tie text-primary" />
+                                <span className="truncate">{chat.name}</span>
+                            </motion.button>
+                        ))}
+                    </div>
+                )}
+            </div>
         </motion.main>
     );
 }

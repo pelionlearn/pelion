@@ -12,6 +12,7 @@ import Classroom from "./dashboard/classroom/Classroom.tsx";
 import Tutor from "./dashboard/classroom/Tutor.tsx";
 import Notes from "./dashboard/classroom/Notes.tsx";
 import Chat from "./dashboard/classroom/Chat.tsx";
+import Chats from "./dashboard/classroom/Chats.tsx";
 import ClassroomPageNotFound from "./dashboard/classroom/ClassroomPageNotFound.tsx";
 import NotFound from "./NotFound.tsx";
 import Register from "./Register.tsx";
@@ -71,6 +72,18 @@ const router = createBrowserRouter([
                     {
                         path: "tutor",
                         element: <Tutor />,
+                    },
+                    {
+                        path: "tutor/:chatId",
+                        element: <Chat />,
+                    },
+                    {
+                        path: "chats",
+                        element: <Chats />,
+                    },
+                    {
+                        path: "chats/:chatId",
+                        element: <Chat />,
                     },
                     {
                         path: "notes",
