@@ -2,6 +2,7 @@ from uuid import UUID
 
 import pytest
 
+from db import repositories
 from tests.api.support.factories import (
     MISSING_ID,
     add_classroom_member,
@@ -234,6 +235,24 @@ class TestGetMessages:
         )
 
         assert response.status_code == 404
+
+    async def test_returns_latest_50(self, client, user, db_session):
+        classroom = (await create_classroom(client, user)).json()
+        chat = (await create_chat(client, user, classroom["id"])).json()
+
+        for i in range(51):
+            await repositories.chats.create_message(
+                db_session, UUID(chat["id"]), user.id, "user", f"m{i}"
+            )
+
+        response = await client.get(
+            f"/chats/{chat['id']}/messages",
+            headers=as_user(user),
+        )
+
+        assert [m["content"] for m in response.json()] == [
+            f"m{i}" for i in range(1, 51)
+        ]
 
 
 class TestChatValidation:

@@ -12,13 +12,13 @@ async def get_messages(db: AsyncSession, chat_id: UUID):
     stmt = (
         select(ChatMessage)
         .where(ChatMessage.chat_id == chat_id)
-        .order_by(ChatMessage.created_at.asc())
+        .order_by(ChatMessage.created_at.desc())
         .limit(50)  # TODO: add pagination (likely w/ timestamp cursor)
     )
 
     result = await db.execute(stmt)
 
-    return result.scalars().all()
+    return list(reversed(result.scalars().all()))
 
 
 async def get_all_messages(db: AsyncSession, chat_id: UUID):
