@@ -67,6 +67,8 @@ jobs:
           CHROMA_HOST: localhost
           CHROMA_PORT: 8000
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          JWT_SECRET: test-jwt-secret
+          OAUTH_SECRET: test-oauth-secret
         run: uv run pytest
 
   build:

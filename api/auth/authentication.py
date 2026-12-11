@@ -15,13 +15,21 @@ from db.database import get_db
 from db.models import AccessToken, OAuthAccount, User
 from services import email
 
+
+def _secret(name: str) -> str:
+    value = os.environ.get(name)
+    if not value:
+        raise RuntimeError(f"{name} is not set")
+    return value
+
+
 # only used for reset password and verification email tokens, not main authentication method
-JWT_SECRET = os.getenv("JWT_SECRET", "SECRETEST_KEY")
+JWT_SECRET = _secret("JWT_SECRET")
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "GOOGLE_CLIENT_SECRET")
 
-OAUTH_SECRET = os.getenv("OAUTH_SECRET", "OAUTH_SECRET")
+OAUTH_SECRET = _secret("OAUTH_SECRET")
 
 google_client = GoogleOAuth2(
     GOOGLE_CLIENT_ID,
@@ -124,13 +132,20 @@ async def get_user_manager(user_db=Depends(get_user_db)):
     yield UserManager(user_db)
 
 
-cookie_transport = CookieTransport(cookie_name="session_token", cookie_max_age=3600)
+SESSION_LIFETIME_SECONDS = 604800  # 7 days
+
+cookie_transport = CookieTransport(
+    cookie_name="session_token",
+    cookie_max_age=SESSION_LIFETIME_SECONDS,
+    cookie_secure=True,
+    cookie_httponly=True,
+)
 
 
 async def get_database_strategy(
     access_token_db=Depends(get_access_token_db),
 ) -> DatabaseStrategy:
-    return DatabaseStrategy(access_token_db, lifetime_seconds=3600)
+    return DatabaseStrategy(access_token_db, lifetime_seconds=SESSION_LIFETIME_SECONDS)
 
 
 auth_backend = AuthenticationBackend(
@@ -171,4 +186,3 @@ async def get_ws_user(
         )
 
     return user
-
