@@ -3,20 +3,17 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from auth.authentication import current_active_user, get_ws_user
-from auth.authorization import (
-    require_chat_member,
-    require_classroom_member,
-    require_ws_chat_member,
-)
+from auth.authentication import get_ws_user
+from auth.authorization import require_ws_chat_member
 from db import repositories
 from db.database import get_db
 from db.models import User
-from schemas.chats import ChatMessageRead
+from schemas.chats import ChatMessageCreate, ChatMessageRead
 
 router = APIRouter(tags=["Chats WebSockets"])
 
 # map chat_id to ws connections
+# TODO: in process only, move to redis later
 connections: dict[UUID, set[WebSocket]] = {}
 
 
@@ -34,22 +31,37 @@ async def chat_ws(
 
     try:
         while True:
-            data = await websocket.receive_json()
-            content = data["content"]
+            try:
+                payload = ChatMessageCreate.model_validate(
+                    await websocket.receive_json()
+                )
+            except WebSocketDisconnect:
+                break
+            except (KeyError, ValueError):
+                continue  # dont drop if theres a single bad frame
 
             message = await repositories.chats.create_message(
-                db, chat_id, user.id, "user", content
+                db, chat_id, user.id, "user", payload.content
             )
-            await db.commit()
+            await db.commit()  # need to commit, otherwise just flushes and ws never commits messages to db until after disconnect
 
             serialized_message = ChatMessageRead.model_validate(message).model_dump(
                 mode="json"
             )
 
-            for conn in connections[chat_id]:
-                await conn.send_json(serialized_message)
-
+            for conn in list(connections.get(chat_id, ())):
+                try:
+                    await conn.send_json(serialized_message)
+                except Exception:
+                    connections.get(chat_id, set()).discard(conn)
+                    if conn is websocket:
+                        return
     except WebSocketDisconnect:
-        connections[chat_id].discard(websocket)
-        if not connections[chat_id]:
-            del connections[chat_id]
+        pass
+    finally:
+        # remove connections after disconnect, delete chat from mapping if no other peers
+        peers = connections.get(chat_id)
+        if peers is not None:
+            peers.discard(websocket)
+            if not peers:
+                connections.pop(chat_id, None)

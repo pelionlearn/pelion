@@ -2,13 +2,13 @@
 # had to settle for repository level testing bc pytest doesn't support async websocket testing
 # the closest i could get was using httpx_ws which still didnt quite work
 
-from fastapi import WebSocketDisconnect
+from fastapi import WebSocket, WebSocketDisconnect
 
 from db import repositories
 from routers.chats_websockets import chat_ws, connections
 
 
-class FakeWebSocket:
+class FakeWebSocket(WebSocket):
     def __init__(self, messages):
         self.messages = list(messages)
         self.sent = []
@@ -23,6 +23,11 @@ class FakeWebSocket:
 
     async def send_json(self, data):
         self.sent.append(data)
+
+
+class BrokenWebSocket(FakeWebSocket):
+    async def send_json(self, data):
+        raise RuntimeError("socket closed")
 
 
 class TestChatWebSocket:
@@ -217,5 +222,43 @@ class TestChatWebSocket:
             assert chat.id in connections
             assert listener in connections[chat.id]
             assert sender not in connections[chat.id]
+        finally:
+            connections.pop(chat.id, None)
+
+    async def test_invalid_payload_does_not_kill_socket(self, db_session, user):
+        classroom = await repositories.classrooms.create_classroom(
+            db_session, name="Computer Science", color="#00FF00", user_id=user.id
+        )
+        chat = await self._make_chat(
+            db_session, classroom_id=classroom.id, creator_id=user.id
+        )
+
+        sender = FakeWebSocket([{}, {"content": ""}, {"content": "ok"}])
+
+        try:
+            await chat_ws(sender, chat.id, user, None, db_session)
+
+            assert [m["content"] for m in sender.sent] == ["ok"]
+        finally:
+            connections.pop(chat.id, None)
+
+    async def test_dead_connection_is_dropped(self, db_session, user):
+        classroom = await repositories.classrooms.create_classroom(
+            db_session, name="Computer Science", color="#00FF00", user_id=user.id
+        )
+        chat = await self._make_chat(
+            db_session, classroom_id=classroom.id, creator_id=user.id
+        )
+
+        dead = BrokenWebSocket([])
+        live = FakeWebSocket([])
+        sender = FakeWebSocket([{"content": "hello"}])
+
+        connections.setdefault(chat.id, set()).update({dead, live})
+        try:
+            await chat_ws(sender, chat.id, user, None, db_session)
+
+            assert [m["content"] for m in live.sent] == ["hello"]
+            assert dead not in connections[chat.id]
         finally:
             connections.pop(chat.id, None)
