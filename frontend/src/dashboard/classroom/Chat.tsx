@@ -6,10 +6,11 @@ import {
     sortByCreatedAt,
     useClassroomChat,
     useClassroomChatMessages,
-    type Message,
 } from "../../hooks/useClassroomChats";
+import type { MessageType } from "../../types/message";
+import { useAuth } from "../../auth";
 
-const emptyMessages: Message[] = [];
+const emptyMessages: MessageType[] = [];
 
 function Chat() {
     const initialLoad = useRef(true);
@@ -19,6 +20,8 @@ function Chat() {
     const location = useLocation();
 
     const [userText, setUserText] = useState("");
+
+    const { user } = useAuth();
 
     const { data: chat } = useClassroomChat(classroomId, chatId);
 
@@ -56,9 +59,9 @@ function Chat() {
         socketRef.current = socket;
 
         socket.onmessage = event => {
-            const message = JSON.parse(event.data) as Message;
+            const message = JSON.parse(event.data) as MessageType;
 
-            queryClient.setQueryData<Message[]>(messagesKey, current => {
+            queryClient.setQueryData<MessageType[]>(messagesKey, current => {
                 if (!current) return [message];
                 if (current.some(existing => existing.id === message.id)) return current;
                 return [...current, message].sort(sortByCreatedAt);
@@ -136,13 +139,11 @@ function Chat() {
                     .map(msg => (
                         <div
                             key={msg.id}
-                            className={`flex ${msg.role == "user" || msg.role == "rag" ? "justify-end" : "justify-start"}`}
+                            className={`flex ${msg.sender_id == user?.id ? "justify-end" : "justify-start"}`}
                         >
                             <div
                                 className={`max-w-[70%] flex flex-col ${
-                                    msg.role == "user" || msg.role == "rag"
-                                        ? "items-end"
-                                        : "items-start"
+                                    msg.sender_id == user?.id ? "items-end" : "items-start"
                                 }`}
                             >
                                 <span className="text-sm text-tertiary mb-2 ml-1">
@@ -151,7 +152,7 @@ function Chat() {
 
                                 <div
                                     className={`px-4 py-3 rounded-xl ${
-                                        msg.role == "user"
+                                        msg.sender_id == user?.id
                                             ? "bg-primary text-black rounded-br-xs"
                                             : "bg-dark text-text rounded-bl-xs"
                                     }`}

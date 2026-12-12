@@ -1,15 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ChatType } from "../types/chat";
+import type { MessageType } from "../types/message";
 
-export type Message = {
-    id: string;
-    chat_id: string;
-    role: string;
-    content: string;
-    created_at: string;
-};
-
-export function sortByCreatedAt(a: Message, b: Message) {
+export function sortByCreatedAt(a: MessageType, b: MessageType) {
     return Date.parse(a.created_at) - Date.parse(b.created_at);
 }
 
@@ -51,13 +44,13 @@ export function useClassroomChat(classroomId?: string, chatId?: string) {
 }
 
 export function useClassroomChatMessages(classroomId?: string, chatId?: string) {
-    return useQuery<Message[]>({
+    return useQuery<MessageType[]>({
         queryKey: ["classroom", classroomId, "chats", chatId, "messages"],
         queryFn: async () => {
             const res = await fetch(`/api/chats/${chatId}/messages`);
             if (!res.ok) throw new Error(`Request failed: ${res.status}`);
 
-            const messages: Message[] = await res.json();
+            const messages: MessageType[] = await res.json();
             return messages.sort(sortByCreatedAt);
         },
         enabled: !!classroomId && !!chatId,
@@ -71,7 +64,7 @@ export function useCreateClassroomChat(classroomId?: string) {
             if (!classroomId) {
                 throw new Error("Missing classroom ID");
             }
-            
+
             const res = await fetch(`/api/classrooms/${classroomId}/chats`, {
                 method: "POST",
                 headers: {
@@ -79,7 +72,7 @@ export function useCreateClassroomChat(classroomId?: string) {
                 },
                 body: JSON.stringify({ name, public: isPublic }),
             });
-            
+
             if (!res.ok) throw new Error(`Request failed: ${res.status}`);
             return res.json();
         },
@@ -87,6 +80,6 @@ export function useCreateClassroomChat(classroomId?: string) {
             queryClient.invalidateQueries({
                 queryKey: ["classroom", classroomId, "chats"],
             });
-        }
+        },
     });
 }
