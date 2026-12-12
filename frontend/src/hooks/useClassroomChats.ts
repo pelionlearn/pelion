@@ -9,6 +9,10 @@ export type Message = {
     created_at: string;
 };
 
+export function sortByCreatedAt(a: Message, b: Message) {
+    return Date.parse(a.created_at) - Date.parse(b.created_at);
+}
+
 export type CreateChatInput = {
     name: string;
     public: boolean;
@@ -52,67 +56,11 @@ export function useClassroomChatMessages(classroomId?: string, chatId?: string) 
         queryFn: async () => {
             const res = await fetch(`/api/chats/${chatId}/messages`);
             if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-            return res.json();
+
+            const messages: Message[] = await res.json();
+            return messages.sort(sortByCreatedAt);
         },
         enabled: !!classroomId && !!chatId,
-    });
-}
-
-export function useSendClassroomChatMessage(classroomId?: string, chatId?: string) {
-    const messagesKey = ["classroom", classroomId, "chats", chatId, "messages"];
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: async (message: string): Promise<Message> => {
-            if (!classroomId || !chatId) {
-                throw new Error("Missing classroom or chat ID");
-            }
-
-            const res = await fetch(
-                `/api/classrooms/${classroomId}/chats/${chatId}/messages`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({ content: message }),
-                }
-            );
-
-            if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-            return res.json();
-        },
-
-        onMutate: async (message) => {
-            await queryClient.cancelQueries({ queryKey: messagesKey });
-
-            const previousMessages = queryClient.getQueryData<Message[]>(messagesKey);
-
-            const userMessage: Message = {
-                id: `temp-${Date.now()}`,
-                chat_id: chatId!,
-                role: "user",
-                content: message,
-                created_at: new Date().toISOString(),
-            };
-
-            queryClient.setQueryData<Message[]>(
-                messagesKey,
-                (old) => [...(old ?? []), userMessage]
-            );
-
-            return { previousMessages, tempId: userMessage.id };
-        },
-
-        onSuccess: (response) => {
-            queryClient.setQueryData<Message[]>(
-                messagesKey,
-                (old) => [...(old ?? []), response]
-            );
-        },
-
-        onError: (_error, _message, context) => {
-            queryClient.setQueryData(messagesKey, context?.previousMessages);
-        },
     });
 }
 

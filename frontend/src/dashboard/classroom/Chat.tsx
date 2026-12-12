@@ -1,12 +1,15 @@
 import { motion } from "motion/react";
 import { useLocation, useParams } from "react-router-dom";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
+    sortByCreatedAt,
     useClassroomChat,
     useClassroomChatMessages,
-    useSendClassroomChatMessage,
     type Message,
 } from "../../hooks/useClassroomChats";
+
+const emptyMessages: Message[] = [];
 
 function Chat() {
     const initialLoad = useRef(true);
@@ -16,45 +19,88 @@ function Chat() {
     const location = useLocation();
 
     const [userText, setUserText] = useState("");
-    const [messages, setMessages] = useState<Message[]>([]);
 
     const { data: chat } = useClassroomChat(classroomId, chatId);
 
-    const sendMessage = useSendClassroomChatMessage(classroomId, chatId);
-
     // fetch messages
     const { data: chatMessages } = useClassroomChatMessages(classroomId, chatId);
+    const messages = chatMessages ?? emptyMessages;
+
+    const queryClient = useQueryClient();
+    const socketRef = useRef<WebSocket | null>(null);
+
+    const send = useCallback((content: string) => {
+        const socket = socketRef.current;
+        if (!socket) return;
+
+        const frame = JSON.stringify({ content });
+
+        if (socket.readyState === WebSocket.OPEN) {
+            socket.send(frame);
+            return;
+        }
+
+        // initial message can arrive before the handshake finishes, this will send it once the handshakes done
+        socket.addEventListener("open", () => socket.send(frame), { once: true });
+    }, []);
+
+    const messagesLoaded = chatMessages !== undefined;
+
+    // connect to ws, update messages query cache when new messages come in
+    useEffect(() => {
+        if (!classroomId || !chatId || !messagesLoaded) return;
+
+        const messagesKey = ["classroom", classroomId, "chats", chatId, "messages"];
+        const protocol = window.location.protocol === "https:" ? "wss:" : "ws:"; // secure websockets if on secure http
+        const socket = new WebSocket(`${protocol}//${window.location.host}/api/chats/${chatId}/ws`);
+        socketRef.current = socket;
+
+        socket.onmessage = event => {
+            const message = JSON.parse(event.data) as Message;
+
+            queryClient.setQueryData<Message[]>(messagesKey, current => {
+                if (!current) return [message];
+                if (current.some(existing => existing.id === message.id)) return current;
+                return [...current, message].sort(sortByCreatedAt);
+            });
+        };
+
+        return () => {
+            socket.close();
+            socketRef.current = null;
+            // invalidate cache so it refetches on the next mount
+            queryClient.invalidateQueries({ queryKey: messagesKey });
+        };
+    }, [classroomId, chatId, messagesLoaded, queryClient]);
 
     useEffect(() => {
         initialLoad.current = true;
         initialMessageSent.current = false;
-        setMessages([]);
     }, [classroomId, chatId]);
 
     useEffect(() => {
         if (!chatMessages) return;
-
-        setMessages(chatMessages);
 
         const initialMessage = (location.state as { initialMessage?: string } | null)
             ?.initialMessage;
 
         if (initialMessage && !initialMessageSent.current) {
             initialMessageSent.current = true;
-            sendMessage.mutate(initialMessage);
+            send(initialMessage);
             window.history.replaceState({}, "");
         }
-    }, [chatMessages]);
+    }, [chatMessages, send]);
 
     const handleSend = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (userText == "" || sendMessage.isPending) return;
+        if (userText == "" || !socketRef.current) return;
 
         const message = userText;
         setUserText("");
-        sendMessage.mutate(message);
+        send(message);
     };
 
+    // auto scroll when a new message appears
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({
             behavior: initialLoad.current ? "instant" : "smooth",
@@ -87,9 +133,9 @@ function Chat() {
             <div className="flex-1 overflow-y-auto px-8 py-6 space-y-5">
                 {messages
                     .filter(msg => msg.role != "rag")
-                    .map((msg, index) => (
+                    .map(msg => (
                         <div
-                            key={index}
+                            key={msg.id}
                             className={`flex ${msg.role == "user" || msg.role == "rag" ? "justify-end" : "justify-start"}`}
                         >
                             <div
@@ -137,11 +183,7 @@ function Chat() {
                         type="submit"
                         className="text-md cursor-pointer px-2 py-1 rounded-xl text-primary hover:opacity-70 hover:bg-primary/25 transition-opacity"
                     >
-                        {sendMessage.isPending ? (
-                            "..."
-                        ) : (
-                            <i className="fa-solid fa-arrow-right-long" />
-                        )}
+                        <i className="fa-solid fa-arrow-right-long" />
                     </button>
                 </form>
             </div>
