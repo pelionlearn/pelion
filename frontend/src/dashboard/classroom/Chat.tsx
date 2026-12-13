@@ -147,7 +147,8 @@ function Chat() {
                                 }`}
                             >
                                 <span className="text-sm text-tertiary mb-2 ml-1">
-                                    {msg.role} - {msg.created_at}
+                                    {msg.role} - {msg.created_at}{" "}
+                                    {/* TODO: replace role with username if role is user, format date better */}
                                 </span>
 
                                 <div

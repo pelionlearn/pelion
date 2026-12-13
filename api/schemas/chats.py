@@ -26,7 +26,7 @@ class ChatMessageRead(BaseModel):
 
     id: UUID
     chat_id: UUID
-    sender_id: UUID
+    sender_id: UUID | None = None
     role: str
     content: str
     created_at: datetime

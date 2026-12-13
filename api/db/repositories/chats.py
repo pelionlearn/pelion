@@ -8,12 +8,12 @@ from db.models import Chat, ChatMessage
 from exceptions import errors
 
 
-async def get_messages(db: AsyncSession, chat_id: UUID):
+async def get_messages(db: AsyncSession, chat_id: UUID, limit: int = 50):
     stmt = (
         select(ChatMessage)
         .where(ChatMessage.chat_id == chat_id)
         .order_by(ChatMessage.created_at.desc())
-        .limit(50)  # TODO: add pagination (likely w/ timestamp cursor)
+        .limit(limit)  # TODO: add pagination (likely w/ timestamp cursor)
     )
 
     result = await db.execute(stmt)
@@ -73,7 +73,7 @@ async def get_chat(db: AsyncSession, chat_id):
 
 
 async def create_message(
-    db: AsyncSession, chat_id: UUID, sender_id: UUID, role: str, content: str
+    db: AsyncSession, chat_id: UUID, sender_id: UUID | None, role: str, content: str
 ):
     message = ChatMessage(
         chat_id=chat_id,

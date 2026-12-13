@@ -9,7 +9,6 @@ from db import repositories
 from db.database import get_db
 from db.models import User
 from schemas.chats import ChatCreate, ChatMessageCreate, ChatMessageRead, ChatRead
-from services.llm import get_llm_response
 
 router = APIRouter(tags=["Chats"])
 
