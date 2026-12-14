@@ -25,7 +25,7 @@ def lazy_load():
     if chroma_client is None:
         chroma_client = chromadb.HttpClient(
             os.environ["CHROMA_HOST"],  # "localhost"
-            int(os.environ["CHROMA_PORT"]),
+            8000 # chroma pot,
         )
     if chroma_embeddings is None:
         chroma_embeddings = OpenAIEmbeddings(

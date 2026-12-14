@@ -23,6 +23,7 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:8080",
         "https://pelion.jeremyseq.dev",
+        "https://pelionlearn.com"
     ],
     allow_credentials=True,
     allow_methods=["*"],
