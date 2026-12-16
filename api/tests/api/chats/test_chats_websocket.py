@@ -262,3 +262,6 @@ class TestChatWebSocket:
             assert dead not in connections[chat.id]
         finally:
             connections.pop(chat.id, None)
+
+
+# TODO: tests for private tutor chats: check authorization, tutor messaging, etc
