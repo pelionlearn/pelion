@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
-import PopupHeader from "../../components/popup/PopupHeader";
-import Popup from "../../components/popup/Popup";
-import ColorPicker from "../../components/colorpicker/ColorPicker";
-import { useCreateClassroom } from "../../hooks/useCurrentUser";
+import PopupHeader from "./popup/PopupHeader";
+import Popup from "./popup/Popup";
+import ColorPicker from "./colorpicker/ColorPicker";
+import { useCreateClassroom } from "../hooks/useCurrentUser";
 
 interface CreateClassPopupProps {
     open: boolean;
@@ -22,7 +22,7 @@ function CreateClassPopup({ open, onClose }: CreateClassPopupProps) {
             {
                 onSuccess: () => {
                     onClose();
-                }
+                },
             }
         );
     }
@@ -46,7 +46,9 @@ function CreateClassPopup({ open, onClose }: CreateClassPopupProps) {
                 <label className="mb-1 mt-4 block text-sm text-text-secondary">Color</label>
                 <ColorPicker value={color} onChange={setColor} />
 
-                {createClassroom.isError && <p className="mt-2 text-sm text-red-500">{createClassroom.error.message}</p>}
+                {createClassroom.isError && (
+                    <p className="mt-2 text-sm text-red-500">{createClassroom.error.message}</p>
+                )}
 
                 <div className="mt-6 flex justify-end gap-3">
                     <button

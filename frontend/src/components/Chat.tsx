@@ -6,9 +6,11 @@ import {
     sortByCreatedAt,
     useClassroomChat,
     useClassroomChatMessages,
-} from "../../hooks/useClassroomChats";
-import type { MessageType } from "../../types/message";
-import { useAuth } from "../../auth";
+} from "../hooks/useClassroomChats";
+import { useUser } from "../hooks/useUsers";
+import type { MessageType } from "../types/message";
+import { useAuth } from "../auth";
+import Message from "./Message";
 
 const emptyMessages: MessageType[] = [];
 
@@ -134,37 +136,9 @@ function Chat() {
             </div>
 
             <div className="flex-1 overflow-y-auto px-8 py-6 space-y-5">
-                {messages
-                    .filter(msg => msg.role != "rag")
-                    .map(msg => (
-                        <div
-                            key={msg.id}
-                            className={`flex ${msg.sender_id == user?.id ? "justify-end" : "justify-start"}`}
-                        >
-                            <div
-                                className={`max-w-[70%] flex flex-col ${
-                                    msg.sender_id == user?.id ? "items-end" : "items-start"
-                                }`}
-                            >
-                                <span className="text-sm text-tertiary mb-2 ml-1">
-                                    {msg.role} - {msg.created_at}{" "}
-                                    {/* TODO: replace role with username if role is user, format date better */}
-                                </span>
-
-                                <div
-                                    className={`px-4 py-3 rounded-xl ${
-                                        msg.sender_id == user?.id
-                                            ? "bg-primary text-black rounded-br-xs"
-                                            : "bg-dark text-text rounded-bl-xs"
-                                    }`}
-                                >
-                                    <p className="text-md leading-relaxed whitespace-pre-wrap wrap-break-word">
-                                        {msg.content}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
+                {messages.map(msg => (
+                    <Message msg={msg} currentUser={user}></Message>
+                ))}
                 <div ref={messagesEndRef} />
             </div>
 

@@ -2,7 +2,7 @@ import { motion } from "motion/react";
 import { useAuth } from "../auth";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import CreateClassPopup from "./classroom/CreateClassPopup";
+import CreateClassPopup from "../components/CreateClassPopup";
 import { useMyClassrooms } from "../hooks/useCurrentUser";
 
 function Dashboard() {

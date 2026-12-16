@@ -11,7 +11,7 @@ import Dashboard from "./dashboard/Dashboard.tsx";
 import Classroom from "./dashboard/classroom/Classroom.tsx";
 import Tutor from "./dashboard/classroom/Tutor.tsx";
 import Notes from "./dashboard/classroom/Notes.tsx";
-import Chat from "./dashboard/classroom/Chat.tsx";
+import Chat from "./components/Chat.tsx";
 import Chats from "./dashboard/classroom/Chats.tsx";
 import ClassroomPageNotFound from "./dashboard/classroom/ClassroomPageNotFound.tsx";
 import NotFound from "./NotFound.tsx";
