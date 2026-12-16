@@ -7,7 +7,6 @@ import {
     useClassroomChat,
     useClassroomChatMessages,
 } from "../hooks/useClassroomChats";
-import { useUser } from "../hooks/useUsers";
 import type { MessageType } from "../types/message";
 import { useAuth } from "../auth";
 import Message from "./Message";
