@@ -4,7 +4,11 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from auth.authentication import current_active_user
-from auth.authorization import require_chat_member, require_classroom_member
+from auth.authorization import (
+    require_chat_member,
+    require_chat_owner,
+    require_classroom_member,
+)
 from db import repositories
 from db.database import get_db
 from db.models import User
@@ -30,6 +34,8 @@ async def create_chat(
 async def delete_chat(
     chat_id: UUID,
     user: User = Depends(current_active_user),
+    _member: None = Depends(require_classroom_member),
+    _chat_owner: None = Depends(require_chat_owner),
     db: AsyncSession = Depends(get_db),
 ):
     await repositories.chats.delete_chat(db, chat_id)
