@@ -91,3 +91,21 @@ async def require_ws_chat_member(
 
     return chat
 
+
+async def require_chat_owner(
+    chat_id: UUID,
+    user: User = Depends(current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    chat = await db.get(Chat, chat_id)
+
+    if chat is None:
+        raise errors.NotFoundError("Chat not found")
+
+    if chat.public and not await repositories.classrooms.is_classroom_owner(
+        db, chat.classroom_id, user.id
+    ):
+        raise errors.AuthorizationError("Requires classroom owner permissions")
+
+    if not chat.public and user.id != chat.creator_id:
+        raise errors.AuthorizationError("Requires chat creator permissions")

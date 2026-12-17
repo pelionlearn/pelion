@@ -62,4 +62,3 @@ async def is_classroom_owner(db: AsyncSession, classroom_id: UUID, user_id: UUID
         raise errors.NotFoundError(f"Classroom {id} not found")
 
     return obj.owner == user_id
-
