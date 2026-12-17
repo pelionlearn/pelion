@@ -34,7 +34,6 @@ async def create_chat(
 async def delete_chat(
     chat_id: UUID,
     user: User = Depends(current_active_user),
-    _member: None = Depends(require_classroom_member),
     _chat_owner: None = Depends(require_chat_owner),
     db: AsyncSession = Depends(get_db),
 ):

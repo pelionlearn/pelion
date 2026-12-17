@@ -26,8 +26,7 @@ class TestCreateInvitation:
             f"/classrooms/{classroom['id']}/invitations", headers=as_user(outsider)
         )
 
-        # TODO: needs to be 404 to hide classroom existence
-        assert response.status_code == 403
+        assert response.status_code == 404
 
     async def test_missing_classroom_404(self, client, user):
         response = await client.post(
@@ -88,4 +87,3 @@ class TestValidation:
         )
 
         assert response.status_code == 422
-

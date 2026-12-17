@@ -25,6 +25,7 @@ async def require_classroom_member(
 async def require_classroom_owner(
     classroom_id: UUID,
     current_user: User = Depends(current_active_user),
+    _member: None = Depends(require_classroom_member),
     db: AsyncSession = Depends(get_db),
 ):
     if not await repositories.classrooms.is_classroom_owner(
@@ -36,6 +37,7 @@ async def require_classroom_owner(
 async def require_document_in_class(
     classroom_id: UUID,
     document_id: UUID,
+    _member: None = Depends(require_classroom_member),
     db: AsyncSession = Depends(get_db),
 ):
     document = await repositories.documents.get_document(db, document_id, classroom_id)
@@ -55,6 +57,7 @@ async def require_chat_member(
     if chat is None:
         raise errors.NotFoundError("Chat not found")
 
+    # replacement for require_chat_member call (cant do that bc there is no classroom_id param)
     if not await repositories.classroom_members.is_classroom_member(
         db, chat.classroom_id, user.id
     ):
@@ -100,6 +103,12 @@ async def require_chat_owner(
     chat = await db.get(Chat, chat_id)
 
     if chat is None:
+        raise errors.NotFoundError("Chat not found")
+
+    # replacement for require_chat_member call (cant do that bc there is no classroom_id param)
+    if not await repositories.classroom_members.is_classroom_member(
+        db, chat.classroom_id, user.id
+    ):
         raise errors.NotFoundError("Chat not found")
 
     if chat.public and not await repositories.classrooms.is_classroom_owner(

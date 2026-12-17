@@ -70,7 +70,7 @@ class TestDeleteClassroom:
             f"/classrooms/{classroom['id']}", headers=as_user(outsider)
         )
 
-        assert response.status_code == 403
+        assert response.status_code == 404
 
 
 class TestValidation:
@@ -102,4 +102,3 @@ class TestValidation:
         response = await create_classroom(client, user, name="Biology", color=color)
 
         assert response.status_code == 422
-

@@ -24,8 +24,7 @@ class TestAddMember:
             headers=as_user(outsider),
         )
 
-        # TODO: should actually be 404 bc outsider shouldnt be hinted that classroom exists
-        assert response.status_code == 403
+        assert response.status_code == 404
 
     async def test_add_member_to_missing_classroom(self, client, user, outsider):
         response = await client.post(
@@ -149,4 +148,3 @@ class TestValidation:
             f"classrooms/{classroom['id']}/users/not-a-uuid", headers=as_user(user)
         )
         assert response.status_code == 422
-
