@@ -30,12 +30,9 @@ async def add_classroom_member(db: AsyncSession, classroom_id: UUID, user_id: UU
 
 async def remove_classroom_member(db: AsyncSession, classroom_id: UUID, user_id: UUID):
     class_member = await db.get(ClassroomMember, (classroom_id, user_id))
-    if class_member is None:
-        raise errors.NotFoundError(
-            f"User {user_id} not found in classroom {classroom_id}"
-        )
-    await db.delete(class_member)
-    await db.flush()
+    if class_member is not None:
+        await db.delete(class_member)
+        await db.flush()
 
 
 async def is_classroom_member(

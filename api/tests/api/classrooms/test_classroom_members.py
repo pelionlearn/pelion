@@ -123,7 +123,7 @@ class TestRemoveMember:
 
         assert response.status_code == 403
 
-    async def test_remove_non_member_404(self, client, user, outsider):
+    async def test_remove_idempotency(self, client, user, outsider):
         classroom = (await create_classroom(client, user)).json()
 
         response = await client.delete(
@@ -131,7 +131,7 @@ class TestRemoveMember:
             headers=as_user(user),
         )
 
-        assert response.status_code == 404
+        assert response.status_code == 200
 
 
 class TestValidation:

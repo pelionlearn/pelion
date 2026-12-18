@@ -74,10 +74,9 @@ async def get_chat(db: AsyncSession, chat_id):
 
 async def delete_chat(db: AsyncSession, chat_id):
     obj = await db.get(Chat, chat_id)
-    if obj is None:
-        return  # idempotency typeshi
-    await db.delete(obj)
-    await db.flush()
+    if obj is not None:
+        await db.delete(obj)
+        await db.flush()
 
 
 async def create_message(

@@ -36,11 +36,9 @@ async def delete_document(db: AsyncSession, document_id, classroom_id):
         Document.id == document_id, Document.classroom_id == classroom_id
     )
     obj = (await db.scalars(stmt)).one_or_none()
-    if obj is None:
-        raise errors.NotFoundError(f"Document {document_id} not found")
-    await db.delete(obj)
-    await db.flush()
-    return obj
+    if obj is not None:
+        await db.delete(obj)
+        await db.flush()
 
 
 async def get_document(db: AsyncSession, document_id, classroom_id):
