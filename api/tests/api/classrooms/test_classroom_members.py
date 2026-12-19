@@ -134,6 +134,50 @@ class TestRemoveMember:
         assert response.status_code == 200
 
 
+class TestLeaveClassroom:
+    async def test_member_can_leave(self, client, user, outsider):
+        classroom = (await create_classroom(client, user)).json()
+
+        add_response = await client.post(
+            f"/classrooms/{classroom['id']}/users/{outsider.id}",
+            headers=as_user(user),
+        )
+        assert add_response.status_code == 200
+
+        response = await client.delete(
+            f"/classrooms/{classroom['id']}/users/me",
+            headers=as_user(outsider),
+        )
+        assert response.status_code == 200
+
+        # DELETE doesn't need to return a body, so this follow-up is justified
+        follow_up = await client.get(
+            f"/classrooms/{classroom['id']}/users/",
+            headers=as_user(user),
+        )
+        assert len(follow_up.json()) == 1
+
+    async def test_owner_cannot_leave(self, client, user):
+        classroom = (await create_classroom(client, user)).json()
+
+        response = await client.delete(
+            f"/classrooms/{classroom['id']}/users/me", headers=as_user(user)
+        )
+
+        assert response.status_code == 403
+
+    async def test_outsider_cannot_leave(self, client, user, outsider):
+        classroom = (await create_classroom(client, user)).json()
+
+        response = await client.delete(
+            f"/classrooms/{classroom['id']}/users/me",
+            headers=as_user(outsider),
+        )
+
+        # membership failure hidden as 404
+        assert response.status_code == 404
+
+
 class TestValidation:
     async def test_invalid_classroom_uuid(self, client, user):
         response = await client.get(
