@@ -1,9 +1,9 @@
 
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { motion } from "motion/react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../auth";
-import { useClassroomChats, useCreateClassroomChat, selectTutorChats } from "../../hooks/useClassroomChats";
+import { useClassroomChats, useCreateClassroomChat, useDeleteClassroomChat, selectTutorChats } from "../../hooks/useClassroomChats";
 
 function Tutor() {
     const navigate = useNavigate();
@@ -14,8 +14,27 @@ function Tutor() {
 
     const [message, setMessage] = useState("");
     const createChat = useCreateClassroomChat(classroomId);
+    const deleteChat = useDeleteClassroomChat(classroomId);
     const { data: chats } = useClassroomChats(classroomId);
     const tutorChats = [...selectTutorChats(chats)].reverse();
+
+    const [openMenu, setOpenMenu] = useState<string | null>(null);
+
+    const menuRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        function handleClickOutside(e: MouseEvent) {
+            if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+                setOpenMenu(null);
+            }
+        }
+
+        document.addEventListener("mousedown", handleClickOutside);
+
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, []);
 
     function getGreeting() {
         const hour = new Date().getHours();
@@ -91,20 +110,54 @@ function Tutor() {
                         No tutor chats yet. Ask something above to start one.
                     </p>
                 ) : (
-                    <div className="flex flex-col gap-3">
+                    <div ref={menuRef} className="flex flex-col gap-3">
                         {tutorChats.map(chat => (
-                            <motion.button
+                            <motion.div
                                 key={chat.id}
-                                onClick={() =>
-                                    navigate(
-                                        `/dashboard/classroom/${classroomId}/tutor/${chat.id}`
-                                    )
-                                }
-                                className="flex cursor-pointer items-center gap-3 rounded-xl border border-dark bg-white/5 px-4 py-3 text-left transition hover:border-primary/30 hover:bg-white/10"
+                                className="flex items-center rounded-xl border border-dark bg-white/5 px-4 py-3 transition hover:border-primary/30 hover:bg-white/10"
                             >
-                                <i className="fa-solid fa-user-tie text-primary" />
-                                <span className="truncate">{chat.name}</span>
-                            </motion.button>
+                                <button
+                                    onClick={() =>
+                                        navigate(
+                                            `/dashboard/classroom/${classroomId}/tutor/${chat.id}`
+                                        )
+                                    }
+                                    className="flex flex-1 min-w-0 cursor-pointer items-center gap-3 text-left"
+                                >
+                                    <i className="fa-solid fa-user-tie text-primary" />
+                                    <span className="truncate">{chat.name}</span>
+                                </button>
+
+                                <div className="relative ml-3">
+                                    <button
+                                        onClick={e => {
+                                            e.stopPropagation();
+                                            setOpenMenu(openMenu === chat.id ? null : chat.id);
+                                        }}
+                                        className="rounded-xl p-2 text-text-secondary transition hover:bg-white/10 hover:text-primary"
+                                    >
+                                        <i className="fa-solid fa-ellipsis" />
+                                    </button>
+
+                                    {openMenu === chat.id && (
+                                        <div className="absolute right-0 top-full z-20 mt-2 w-40 overflow-hidden rounded-xl border border-dark bg-background shadow-lg">
+                                            <button
+                                                onClick={() => {
+                                                    setOpenMenu(null);
+                                                    if (confirm(`Delete "${chat.name}"?`)) {
+                                                        deleteChat.mutate(chat.id);
+                                                    }
+                                                }}
+                                                disabled={deleteChat.isPending}
+                                                className="flex w-full items-center cursor-pointer gap-3 px-4 py-3 text-sm text-error transition hover:bg-white/10 disabled:opacity-50"
+                                            >
+                                                <i className="fa-solid fa-trash w-4" />
+                                                Delete chat
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            </motion.div>
                         ))}
                     </div>
                 )}

@@ -86,11 +86,12 @@ async def create_document(
     return doc
 
 
-@router.delete("/{document_id}", response_model=DocumentResponse)
+@router.delete("/{document_id}")
 async def delete_document(
     classroom_id: UUID,
     document_id: UUID,
     _: None = Depends(require_classroom_owner),
     db: AsyncSession = Depends(get_db),
 ):
-    return await repositories.documents.delete_document(db, document_id, classroom_id)
+    # TODO: handle deletion in chroma, file storage
+    await repositories.documents.delete_document(db, document_id, classroom_id)

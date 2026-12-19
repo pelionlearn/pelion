@@ -57,6 +57,24 @@ export function useClassroomChatMessages(classroomId?: string, chatId?: string) 
     });
 }
 
+export function useDeleteClassroomChat(classroomId?: string) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (chatId: string) => {
+            const response = await fetch(`/api/chats/${chatId}`, {
+                method: "DELETE",
+            });
+
+            if (!response.ok) {
+                throw new Error(`Failed to delete chat with ID ${chatId}`);
+            }
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["classroom", classroomId, "chats"] });
+        }
+    });
+}
+
 export function useCreateClassroomChat(classroomId?: string) {
     const queryClient = useQueryClient();
     return useMutation({

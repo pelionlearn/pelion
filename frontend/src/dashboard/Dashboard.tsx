@@ -1,9 +1,9 @@
 import { motion } from "motion/react";
 import { useAuth } from "../auth";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import CreateClassPopup from "../components/CreateClassPopup";
-import { useMyClassrooms } from "../hooks/useCurrentUser";
+import { useMyClassrooms, useDeleteClassroom, useLeaveClassroom } from "../hooks/useCurrentUser";
 
 function Dashboard() {
     const { user } = useAuth();
@@ -11,6 +11,27 @@ function Dashboard() {
     const [createModalOpen, setCreateModalOpen] = useState(false);
 
     const { data: classrooms } = useMyClassrooms();
+
+    const deleteClassroom = useDeleteClassroom();
+    const leaveClassroom = useLeaveClassroom();
+
+    const [openMenu, setOpenMenu] = useState<string | null>(null);
+
+    const menuRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        function handleClickOutside(e: MouseEvent) {
+            if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+                setOpenMenu(null);
+            }
+        }
+
+        document.addEventListener("mousedown", handleClickOutside);
+
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, []);
 
     return (
         <div className="flex h-screen bg-(--bg-950) text-text">
@@ -63,27 +84,81 @@ function Dashboard() {
                         </div>
 
                         {classrooms && (
-                            <div className="grid gap-5">
-                                {classrooms.map((classroom, index) => (
-                                    <Link to={`/dashboard/classroom/${classroom.id}`}>
-                                        <motion.div
-                                            className="rounded-2xl p-6 cursor-pointer outline outline-dark border-l-10"
-                                            style={{ borderColor: classroom.color }}
-                                            key={classroom.id}
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            transition={{
-                                                delay: index * 0.1,
-                                            }}
-                                        >
-                                            <h3 className="font-semibold">{classroom.name}</h3>
+                            <div ref={menuRef} className="grid gap-5">
+                                {classrooms.map((classroom, index) => {
+                                    const isOwner = classroom.owner === user?.id;
 
-                                            <p className="mt-2 text-sm text-text-secondary">
-                                                {/* TODO: 24 notes - 18 members */}
-                                            </p>
-                                        </motion.div>
-                                    </Link>
-                                ))}
+                                    return (
+                                        <Link key={classroom.id} to={`/dashboard/classroom/${classroom.id}`}>
+                                            <motion.div
+                                                className="relative rounded-2xl p-6 cursor-pointer outline outline-dark border-l-10"
+                                                style={{ borderColor: classroom.color }}
+                                                initial={{ opacity: 0 }}
+                                                animate={{ opacity: 1 }}
+                                                transition={{
+                                                    delay: index * 0.1,
+                                                }}
+                                            >
+                                                <h3 className="font-semibold">{classroom.name}</h3>
+
+                                                <p className="mt-2 text-sm text-text-secondary">
+                                                    {/* TODO: 24 notes - 18 members */}
+                                                </p>
+
+                                                <div className="absolute right-4 top-4">
+                                                    <button
+                                                        onClick={e => {
+                                                            e.preventDefault();
+                                                            e.stopPropagation();
+                                                            setOpenMenu(openMenu === classroom.id ? null : classroom.id);
+                                                        }}
+                                                        className="rounded-xl p-2 text-text-secondary transition hover:bg-white/10 hover:text-primary"
+                                                    >
+                                                        <i className="fa-solid fa-ellipsis" />
+                                                    </button>
+
+                                                    {openMenu === classroom.id && (
+                                                        <div className="absolute right-0 top-full z-20 mt-2 w-48 overflow-hidden rounded-xl border border-dark bg-background shadow-lg">
+                                                            {isOwner ? (
+                                                                <button
+                                                                    onClick={e => {
+                                                                        e.preventDefault();
+                                                                        e.stopPropagation();
+                                                                        setOpenMenu(null);
+                                                                        if (confirm(`Delete "${classroom.name}"? This deletes all its chats, documents, and members.`)) {
+                                                                            deleteClassroom.mutate(classroom.id);
+                                                                        }
+                                                                    }}
+                                                                    disabled={deleteClassroom.isPending}
+                                                                    className="flex w-full items-center cursor-pointer gap-3 px-4 py-3 text-sm text-error transition hover:bg-white/10 disabled:opacity-50"
+                                                                >
+                                                                    <i className="fa-solid fa-trash w-4" />
+                                                                    Delete classroom
+                                                                </button>
+                                                            ) : (
+                                                                <button
+                                                                    onClick={e => {
+                                                                        e.preventDefault();
+                                                                        e.stopPropagation();
+                                                                        setOpenMenu(null);
+                                                                        if (confirm(`Leave "${classroom.name}"? You can rejoin with a new invite.`)) {
+                                                                            leaveClassroom.mutate(classroom.id);
+                                                                        }
+                                                                    }}
+                                                                    disabled={leaveClassroom.isPending}
+                                                                    className="flex w-full items-center cursor-pointer gap-3 px-4 py-3 text-sm text-error transition hover:bg-white/10 disabled:opacity-50"
+                                                                >
+                                                                    <i className="fa-solid fa-arrow-right-from-bracket w-4" />
+                                                                    Leave classroom
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </motion.div>
+                                        </Link>
+                                    );
+                                })}
                             </div>
                         )}
                     </section>

@@ -15,6 +15,38 @@ export function useMyClassrooms() {
     });
 }
 
+export function useDeleteClassroom() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (classroomId: string) => {
+            const res = await fetch(`/api/classrooms/${classroomId}`, {
+                method: "DELETE",
+            });
+
+            if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["users", "me", "classrooms"] });
+        }
+    });
+}
+
+export function useLeaveClassroom() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (classroomId: string) => {
+            const res = await fetch(`/api/classrooms/${classroomId}/users/me`, {
+                method: "DELETE",
+            });
+
+            if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["users", "me", "classrooms"] });
+        }
+    });
+}
+
 export function useCreateClassroom() {
     const { user } = useAuth();
     const queryClient = useQueryClient();
