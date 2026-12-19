@@ -21,6 +21,7 @@ function Chat() {
     const location = useLocation();
 
     const [userText, setUserText] = useState("");
+    const [connectionLost, setConnectionLost] = useState(false);
 
     const { user } = useAuth();
 
@@ -59,6 +60,10 @@ function Chat() {
         const socket = new WebSocket(`${protocol}//${window.location.host}/api/chats/${chatId}/ws`);
         socketRef.current = socket;
 
+        socket.onclose = () => {
+            if (socketRef.current === socket) setConnectionLost(true); // dont question the guard, im pretty sure its necessary
+        };
+
         socket.onmessage = event => {
             const message = JSON.parse(event.data) as MessageType;
 
@@ -80,6 +85,7 @@ function Chat() {
     useEffect(() => {
         initialLoad.current = true;
         initialMessageSent.current = false;
+        setConnectionLost(false);
     }, [classroomId, chatId]);
 
     useEffect(() => {
@@ -97,7 +103,7 @@ function Chat() {
 
     const handleSend = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (userText == "" || !socketRef.current) return;
+        if (userText == "" || !socketRef.current || connectionLost) return;
 
         const message = userText;
         setUserText("");
@@ -141,6 +147,12 @@ function Chat() {
                 <div ref={messagesEndRef} />
             </div>
 
+            {connectionLost && (
+                <p className="px-8 pb-2 text-sm text-red-500">
+                    Connection lost — this chat may no longer be available.
+                </p>
+            )}
+
             <div className="px-8 pb-6 pt-3 text-lg">
                 <form
                     className="flex items-center gap-3 border border-white/10 rounded-2xl px-4 py-3"
@@ -149,14 +161,16 @@ function Chat() {
                     <input
                         type="text"
                         placeholder="Type a message..."
-                        className="text-md flex-1 bg-transparent outline-none text-primary placeholder:text-primary/25"
+                        className="text-md flex-1 bg-transparent outline-none text-primary placeholder:text-primary/25 disabled:opacity-50"
                         value={userText}
                         onChange={e => setUserText(e.target.value)}
+                        disabled={connectionLost}
                     />
 
                     <button
                         type="submit"
-                        className="text-md cursor-pointer px-2 py-1 rounded-xl text-primary hover:opacity-70 hover:bg-primary/25 transition-opacity"
+                        disabled={connectionLost}
+                        className="text-md cursor-pointer px-2 py-1 rounded-xl text-primary hover:opacity-70 hover:bg-primary/25 transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <i className="fa-solid fa-arrow-right-long" />
                     </button>
