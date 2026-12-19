@@ -58,15 +58,29 @@ class Classroom(Base):
     color: Mapped[str] = mapped_column(String(7), default="#FFFFFF")
 
     members: Mapped[list["User"]] = relationship(
-        secondary="classroom_members", back_populates="classrooms", lazy="raise"
+        secondary="classroom_members",
+        back_populates="classrooms",
+        passive_deletes=True,
+        lazy="raise",
     )
     documents: Mapped[list["Document"]] = relationship(
-        back_populates="classroom", lazy="raise"
+        back_populates="classroom",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="raise",
+    )
+    chats: Mapped[list["Chat"]] = relationship(
+        back_populates="classroom",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="raise",
     )
     owner: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
-
     invitations: Mapped[list["Invitation"]] = relationship(
-        back_populates="classroom", cascade="delete, delete-orphan", lazy="raise"
+        back_populates="classroom",
+        cascade="delete, delete-orphan",
+        passive_deletes=True,
+        lazy="raise",
     )
 
 
@@ -98,7 +112,7 @@ class Document(Base):
     file_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     classroom_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("classrooms.id"), index=True, nullable=False
+        ForeignKey("classrooms.id", ondelete="CASCADE"), index=True, nullable=False
     )
 
     classroom: Mapped["Classroom"] = relationship(
@@ -111,10 +125,14 @@ class ClassroomMember(Base):
     __tablename__ = "classroom_members"
 
     classroom_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("classrooms.id"), primary_key=True, nullable=False
+        ForeignKey("classrooms.id", ondelete="CASCADE"),
+        primary_key=True,
+        nullable=False,
     )
     user_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id"), primary_key=True, nullable=False
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+        nullable=False,
     )
 
 
@@ -128,7 +146,7 @@ class Chat(Base):
     public: Mapped[bool] = mapped_column(nullable=False, index=True)
 
     classroom_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("classrooms.id"), nullable=False, index=True
+        ForeignKey("classrooms.id", ondelete="CASCADE"), nullable=False, index=True
     )
 
     creator_id: Mapped[uuid.UUID] = mapped_column(
@@ -136,9 +154,13 @@ class Chat(Base):
     )
 
     creator: Mapped["User"] = relationship()
+    classroom: Mapped["Classroom"] = relationship(back_populates="chats", lazy="raise")
 
     messages: Mapped[list["ChatMessage"]] = relationship(
-        back_populates="chat", cascade="all, delete-orphan", lazy="raise"
+        back_populates="chat",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="raise",
     )
 
 
