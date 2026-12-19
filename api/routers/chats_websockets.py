@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from auth.authentication import get_ws_user
@@ -56,9 +56,17 @@ async def chat_ws(
             except (KeyError, ValueError):
                 continue  # dont drop if theres a single bad frame
 
+            # check chat exists every message
             chat = await repositories.chats.get_chat(db, chat_id)
             if chat is None:
                 raise errors.NotFoundError("Chat could not be found")
+
+            # check for classroom membership on every message
+            if not await repositories.classroom_members.is_classroom_member(
+                db, chat.classroom_id, user.id
+            ):
+                await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+                return
 
             message = await repositories.chats.create_message(
                 db, chat_id, user.id, "user", payload.content
