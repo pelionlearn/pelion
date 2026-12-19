@@ -3,6 +3,7 @@ import Navbar from "./Navbar.tsx";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./auth.tsx";
 import { useToast } from "./components/toast/toast.tsx";
+import { useForgotPassword, useGoogleOAuth, useLogin } from "./hooks/useAuthMutations.ts";
 
 function Login() {
     const [username, setUsername] = useState("");
@@ -12,48 +13,52 @@ function Login() {
     const navigate = useNavigate();
     const toast = useToast();
 
-    async function handleLogin(e: ChangeEvent<HTMLFormElement>) {
+    const loginMutation = useLogin();
+    const forgotPasswordMutation = useForgotPassword();
+    const googleMutation = useGoogleOAuth();
+
+    function handleLogin(e: ChangeEvent<HTMLFormElement>) {
         e.preventDefault();
-
-        try {
-            const body = new URLSearchParams();
-            body.append("username", username);
-            body.append("password", password);
-
-            const response = await fetch("/api/auth/login", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded",
+        loginMutation.mutate(
+            { email: username, password },
+            {
+                onSuccess: user => {
+                    toast.success("Logged In");
+                    setUser(user);
+                    navigate("/dashboard");
                 },
-                body,
-            });
-
-            if (response.ok) {
-                console.log("Logged in");
-                toast.success("Logged In");
-                const meResponse = await fetch("/api/users/me");
-                const userData = await meResponse.json();
-                setUser(userData);
-                navigate("/dashboard");
+                onError: error => {
+                    toast.error(error.message);
+                },
             }
-
-            if (response.status == 400) {
-                console.log("Invalid credentials");
-                toast.error("Invalid Credentials");
-            }
-        } catch (err) {
-            console.log("ummm");
-        }
+        );
     }
 
-    async function handleLoginWithGoogle() {
-        const response = await fetch("/api/auth/google/authorize");
+    function handleLoginWithGoogle() {
+        googleMutation.mutate(undefined, {
+            onSuccess: authUrl => {
+                window.location.href = authUrl;
+            },
+            onError: error => {
+                toast.error(error.message);
+            },
+        });
+    }
 
-        const data = await response.json();
+    function handleForgotPassword() {
+        if (!username.trim()) {
+            toast.error("Enter your email first");
+            return;
+        }
 
-        const authUrl = new URL(data.authorization_url, window.location.origin);
-
-        window.location.href = authUrl.toString();
+        forgotPasswordMutation.mutate(username, {
+            onSuccess: () => {
+                toast.success("Reset Password Email Sent: please check your email");
+            },
+            onError: error => {
+                toast.error(error.message);
+            },
+        });
     }
 
     return (
@@ -99,19 +104,22 @@ function Login() {
                         <div className="flex justify-center mt-2">
                             <button
                                 type="submit"
-                                className="w-full py-3 bg-primary text-dark rounded-2xl cursor-pointer hover:-translate-y-0.5 transition-all duration-200"
+                                disabled={loginMutation.isPending}
+                                className="w-full py-3 bg-primary text-dark rounded-2xl cursor-pointer hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                             >
-                                Login
+                                {loginMutation.isPending ? "Logging in..." : "Login"}
                             </button>
                         </div>
                     </form>
 
                     <div className="flex justify-center mt-4 gap-4 mb-4">
                         <button
-                            type="submit"
-                            className="w-full py-3 bg-background text-text rounded-2xl outline outline-dark cursor-pointer hover:-translate-y-0.5 transition-all duration-200"
+                            type="button"
+                            onClick={handleForgotPassword}
+                            disabled={forgotPasswordMutation.isPending}
+                            className="w-full py-3 bg-background text-text rounded-2xl outline outline-dark cursor-pointer hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                         >
-                            Forgot Password
+                            {forgotPasswordMutation.isPending ? "Sending..." : "Forgot Password"}
                         </button>
                         <Link
                             to="/register"
@@ -125,24 +133,15 @@ function Login() {
 
                     <div className="flex justify-center mt-4 gap-4">
                         <button
-                            type="submit"
+                            type="button"
                             onClick={handleLoginWithGoogle}
-                            className="w-full py-3 bg-background text-text rounded-2xl outline outline-dark cursor-pointer hover:-translate-y-0.5 transition-all duration-200"
+                            disabled={googleMutation.isPending}
+                            className="w-full py-3 bg-background text-text rounded-2xl outline outline-dark cursor-pointer hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                         >
                             <i className="fa-brands fa-google mr-2" />
-                            Google
+                            {googleMutation.isPending ? "Redirecting..." : "Google"}
                         </button>
                     </div>
-
-                    {/* <div className="flex justify-center mt-4 gap-4">
-                        <button
-                            type="submit"
-                            className="w-full py-3 bg-background text-text rounded-2xl outline outline-dark cursor-pointer hover:-translate-y-0.5 transition-all duration-200"
-                        >
-                            <i className="fa-brands fa-apple mr-2" />
-                            Apple
-                        </button>
-                    </div> */}
                 </div>
             </div>
         </div>

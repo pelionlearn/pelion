@@ -21,6 +21,7 @@ import { ToastProvider } from "./components/toast/toast.tsx";
 import ProtectedRoute from "./ProtectedRoute.tsx";
 import GuestRoute from "./GuestRoute.tsx";
 import VerifyEmail from "./VerifyEmail.tsx";
+import ResetPassword from "./ResetPassword.tsx";
 import { queryClient } from "./query-client.ts";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
@@ -116,6 +117,10 @@ const router = createBrowserRouter([
     {
         path: "/verify-email",
         element: <VerifyEmail />,
+    },
+    {
+        path: "/reset-password",
+        element: <ResetPassword />,
     },
     {
         path: "*",

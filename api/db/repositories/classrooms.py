@@ -3,7 +3,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.models import Classroom
-from db.repositories.classroom_members import add_classroom_member
 from exceptions import errors
 
 

@@ -84,6 +84,24 @@ class UserManager(UUIDIDMixin, BaseUserManager[User, UUID]):
         )
         return await super().on_after_request_verify(user, token, request)
 
+    async def on_after_forgot_password(
+        self, user: User, token: str, request: Request | None = None
+    ) -> None:
+        hostname = "localhost:8080"
+        if request:
+            hostname = request.base_url.hostname
+        reset_url = f"https://{hostname}/reset-password?token={token}"  # TODO: assumes https and default port
+        await email.send_email(
+            user.email,
+            "Reset Password",
+            f"""
+                <h1>Reset your password</h1>
+                <p>Click below to reset your password:</p>
+                <a href="{reset_url}">Reset password</a>
+            """,
+        )
+        return await super().on_after_forgot_password(user, token, request)
+
     async def oauth_callback(  # type: ignore
         self,
         oauth_name: str,

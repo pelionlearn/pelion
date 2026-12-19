@@ -1,18 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-
-interface User {
-    id: string;
-    email: string;
-    is_active: boolean;
-    is_superuser: boolean;
-    is_verified: boolean;
-    name: string;
-}
+import type { UserType } from "./types/user";
 
 interface AuthContextValue {
-    user: User | null;
+    user: UserType | null;
     loading: boolean;
-    setUser: (user: User | null) => void;
+    setUser: (user: UserType | null) => void;
     refreshUser: () => Promise<void>;
     logout: () => Promise<void>;
 }
@@ -20,7 +12,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-    const [user, setUser] = useState<User | null>(null);
+    const [user, setUser] = useState<UserType | null>(null);
     const [loading, setLoading] = useState(true);
 
     const refreshUser = useCallback(async () => {

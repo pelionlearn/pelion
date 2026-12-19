@@ -23,7 +23,7 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:8080",
         "https://pelion.jeremyseq.dev",
-        "https://pelionlearn.com"
+        "https://pelionlearn.com",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -81,6 +81,9 @@ app.include_router(
 
 app.include_router(
     fastapi_users.get_verify_router(UserRead), prefix="/auth", tags=["Auth"]
+)
+app.include_router(
+    fastapi_users.get_reset_password_router(), prefix="/auth", tags=["Auth"]
 )
 
 # coreference resolution api

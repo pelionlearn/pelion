@@ -1,57 +1,10 @@
-
 import { useState, type FormEvent } from "react";
-import { useMutation } from "@tanstack/react-query";
 import Navbar from "./Navbar.tsx";
 import { useToast } from "./components/toast/toast.tsx";
 import { useNavigate } from "react-router-dom";
+import { useGoogleOAuth, useRegister } from "./hooks/useAuthMutations.ts";
 
-async function registerUser(email: string, username: string, password: string) {
-    const response = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-            email,
-            name: username,
-            password,
-        }),
-    });
-
-    if (response.status === 400) {
-        throw new Error("User already exists with this email");
-    }
-
-    if (!response.ok) {
-        throw new Error("Registration failed");
-    }
-
-    const verifyResponse = await fetch("/api/auth/request-verify-token", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email }),
-    });
-
-    if (!verifyResponse.ok) {
-        throw new Error("Account created, but verification email could not be sent");
-    }
-}
-
-async function registerWithGoogle() {
-    const response = await fetch("/api/auth/google/authorize");
-
-    if (!response.ok) {
-        throw new Error("Failed to initialize Google authentication");
-    }
-
-    const data = await response.json();
-
-    return new URL(data.authorization_url, window.location.origin).toString();
-}
-
-function Login() {
+function Register() {
     const [email, setEmail] = useState("");
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
@@ -59,36 +12,23 @@ function Login() {
     const toast = useToast();
     const navigate = useNavigate();
 
-    const registerMutation = useMutation({
-        mutationFn: () => registerUser(email, username, password),
-
-        onSuccess: () => {
-            toast.info("Verification Email Sent: please check your email");
-            navigate("/login");
-        },
-
-        onError: (error) => {
-            toast.error(error.message);
-            console.error(error);
-        },
-    });
-
-    const googleMutation = useMutation({
-        mutationFn: registerWithGoogle,
-
-        onSuccess: (authUrl) => {
-            window.location.href = authUrl;
-        },
-
-        onError: (error) => {
-            toast.error(error.message);
-            console.error(error);
-        },
-    });
+    const registerMutation = useRegister();
+    const googleMutation = useGoogleOAuth();
 
     function handleRegister(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
-        registerMutation.mutate();
+        registerMutation.mutate(
+            { email, name: username, password },
+            {
+                onSuccess: () => {
+                    toast.info("Verification Email Sent: please check your email");
+                    navigate("/login");
+                },
+                onError: error => {
+                    toast.error(error.message);
+                },
+            }
+        );
     }
 
     return (
@@ -124,7 +64,7 @@ function Login() {
                                     aria-hidden="true"
                                 />
                                 <input
-                                    type="username"
+                                    type="text"
                                     placeholder="Username"
                                     className="pl-10 px-3 py-2 w-full outline outline-dark rounded-lg"
                                     value={username}
@@ -153,7 +93,7 @@ function Login() {
                             <button
                                 type="submit"
                                 disabled={registerMutation.isPending}
-                                className="w-full py-3 bg-primary text-dark rounded-2xl cursor-pointer hover:-translate-y-0.5 transition-all duration-200"
+                                className="w-full py-3 bg-primary text-dark rounded-2xl cursor-pointer hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                             >
                                 {registerMutation.isPending ? "Registering..." : "Register"}
                             </button>
@@ -165,28 +105,27 @@ function Login() {
                     <div className="flex justify-center mt-4 gap-4">
                         <button
                             type="button"
-                            onClick={() => googleMutation.mutate()}
+                            onClick={() =>
+                                googleMutation.mutate(undefined, {
+                                    onSuccess: authUrl => {
+                                        window.location.href = authUrl;
+                                    },
+                                    onError: error => {
+                                        toast.error(error.message);
+                                    },
+                                })
+                            }
                             disabled={googleMutation.isPending}
-                            className="w-full py-3 bg-background text-text rounded-2xl outline outline-dark cursor-pointer hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-50"
+                            className="w-full py-3 bg-background text-text rounded-2xl outline outline-dark cursor-pointer hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                         >
                             <i className="fa-brands fa-google mr-2" />
                             {googleMutation.isPending ? "Redirecting..." : "Google"}
                         </button>
                     </div>
-
-                    {/* <div className="flex justify-center mt-4 gap-4">
-                        <button
-                            type="submit"
-                            className="w-full py-3 bg-background text-text rounded-2xl outline outline-dark cursor-pointer hover:-translate-y-0.5 transition-all duration-200"
-                        >
-                            <i className="fa-brands fa-apple mr-2" />
-                            Apple
-                        </button>
-                    </div> */}
                 </div>
             </div>
         </div>
     );
 }
 
-export default Login;
+export default Register;

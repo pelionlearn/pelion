@@ -33,7 +33,7 @@ async def create_classroom(
     )
 
     # add owner to classroom
-    await repositories.classrooms.add_classroom_member(db, classroom.id, user.id)
+    await repositories.classroom_members.add_classroom_member(db, classroom.id, user.id)
 
     return classroom
 
