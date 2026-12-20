@@ -72,7 +72,7 @@ function Notes() {
                     <>
                         <i className="fa-solid fa-cloud-arrow-up text-4xl text-primary" />
                         <h2 className="mt-4 text-xl font-semibold">Drop your notes here</h2>
-                        <p className="mt-2 text-text-secondary">Upload PDFs, images, or documents</p>
+                        <p className="mt-2 text-text-secondary">Upload PDFs, images, text, markdown, or documents</p>
 
                         <label className="mt-5 cursor-pointer rounded-xl bg-primary px-5 py-2 font-medium text-black transition hover:opacity-80">
                             Browse Files
@@ -80,7 +80,7 @@ function Notes() {
                                 type="file"
                                 multiple
                                 className="hidden"
-                                accept=".pdf,.png,.jpg,.jpeg,.txt,.doc,.docx"
+                                accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.txt,.md,.markdown,.csv,.json,.xml,.yaml,.yml,.log,.doc,.docx"
                                 onChange={e => {
                                     if (e.target.files) {
                                         uploadFiles.reset(); // clear errors
@@ -168,7 +168,10 @@ function Notes() {
                                     </button>
 
                                     {openMenu === doc.id && (
-                                        <div className="absolute right-0 top-full z-20 mt-2 w-40 overflow-hidden rounded-xl border border-dark bg-background shadow-lg">
+                                        <div
+                                            onClick={e => e.stopPropagation()}
+                                            className="absolute right-0 top-full z-20 mt-2 w-40 overflow-hidden rounded-xl border border-dark bg-background shadow-lg"
+                                        >
                                             <a
                                                 href={`/api/classrooms/${classroomId}/documents/${doc.id}/file`}
                                                 download={doc.file_name}
