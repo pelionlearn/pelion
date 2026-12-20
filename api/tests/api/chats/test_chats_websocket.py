@@ -12,6 +12,10 @@ class FakeWebSocket(WebSocket):
     def __init__(self, messages):
         self.messages = list(messages)
         self.sent = []
+        self.close_code = None
+
+    async def close(self, code: int = 1000, reason: str | None = None):
+        self.close_code = code
 
     async def accept(self):
         pass
@@ -31,6 +35,16 @@ class BrokenWebSocket(FakeWebSocket):
 
 
 class TestChatWebSocket:
+    async def _make_classroom(self, db_session, user, name="Computer Science"):
+        # the API router auto-adds the owner as a member on create, but repository methods dont, so this helper does it
+        classroom = await repositories.classrooms.create_classroom(
+            db_session, name=name, color="#00FF00", user_id=user.id
+        )
+        await repositories.classroom_members.add_classroom_member(
+            db_session, classroom.id, user.id
+        )
+        return classroom
+
     async def _make_chat(
         self, db_session, *, classroom_id, creator_id, name="Test chat"
     ):
@@ -45,8 +59,8 @@ class TestChatWebSocket:
         return chat
 
     async def test_broadcast_to_other_member(self, db_session, user, outsider):
-        classroom = await repositories.classrooms.create_classroom(
-            db_session, name="Computer Science", color="#00FF00", user_id=user.id
+        classroom = await self._make_classroom(
+            db_session, user, name="Computer Science"
         )
         await repositories.classroom_members.add_classroom_member(
             db_session, classroom.id, outsider.id
@@ -76,8 +90,8 @@ class TestChatWebSocket:
     async def test_message_not_broadcast_to_other_chat(
         self, db_session, user, outsider
     ):
-        classroom = await repositories.classrooms.create_classroom(
-            db_session, name="Computer Science", color="#00FF00", user_id=user.id
+        classroom = await self._make_classroom(
+            db_session, user, name="Computer Science"
         )
         await repositories.classroom_members.add_classroom_member(
             db_session, classroom.id, outsider.id
@@ -110,8 +124,8 @@ class TestChatWebSocket:
     async def test_broadcast_only_to_members_in_same_chat(
         self, db_session, user, outsider
     ):
-        classroom = await repositories.classrooms.create_classroom(
-            db_session, name="Computer Science", color="#00FF00", user_id=user.id
+        classroom = await self._make_classroom(
+            db_session, user, name="Computer Science"
         )
         await repositories.classroom_members.add_classroom_member(
             db_session, classroom.id, outsider.id
@@ -148,8 +162,8 @@ class TestChatWebSocket:
             connections.pop(chat_b.id, None)
 
     async def test_multiple_messages_broadcast_in_order(self, db_session, user):
-        classroom = await repositories.classrooms.create_classroom(
-            db_session, name="Computer Science", color="#00FF00", user_id=user.id
+        classroom = await self._make_classroom(
+            db_session, user, name="Computer Science"
         )
         chat = await self._make_chat(
             db_session, classroom_id=classroom.id, creator_id=user.id
@@ -169,8 +183,8 @@ class TestChatWebSocket:
             connections.pop(chat.id, None)
 
     async def test_no_other_connections_does_not_error(self, db_session, user):
-        classroom = await repositories.classrooms.create_classroom(
-            db_session, name="Computer Science", color="#00FF00", user_id=user.id
+        classroom = await self._make_classroom(
+            db_session, user, name="Computer Science"
         )
         chat = await self._make_chat(
             db_session, classroom_id=classroom.id, creator_id=user.id
@@ -186,8 +200,8 @@ class TestChatWebSocket:
             connections.pop(chat.id, None)
 
     async def test_disconnect_removes_sender_from_connections(self, db_session, user):
-        classroom = await repositories.classrooms.create_classroom(
-            db_session, name="Computer Science", color="#00FF00", user_id=user.id
+        classroom = await self._make_classroom(
+            db_session, user, name="Computer Science"
         )
         chat = await self._make_chat(
             db_session, classroom_id=classroom.id, creator_id=user.id
@@ -205,8 +219,8 @@ class TestChatWebSocket:
     async def test_disconnect_keeps_other_connections_in_same_chat(
         self, db_session, user
     ):
-        classroom = await repositories.classrooms.create_classroom(
-            db_session, name="Computer Science", color="#00FF00", user_id=user.id
+        classroom = await self._make_classroom(
+            db_session, user, name="Computer Science"
         )
         chat = await self._make_chat(
             db_session, classroom_id=classroom.id, creator_id=user.id
@@ -226,8 +240,8 @@ class TestChatWebSocket:
             connections.pop(chat.id, None)
 
     async def test_invalid_payload_does_not_kill_socket(self, db_session, user):
-        classroom = await repositories.classrooms.create_classroom(
-            db_session, name="Computer Science", color="#00FF00", user_id=user.id
+        classroom = await self._make_classroom(
+            db_session, user, name="Computer Science"
         )
         chat = await self._make_chat(
             db_session, classroom_id=classroom.id, creator_id=user.id
@@ -243,8 +257,8 @@ class TestChatWebSocket:
             connections.pop(chat.id, None)
 
     async def test_dead_connection_is_dropped(self, db_session, user):
-        classroom = await repositories.classrooms.create_classroom(
-            db_session, name="Computer Science", color="#00FF00", user_id=user.id
+        classroom = await self._make_classroom(
+            db_session, user, name="Computer Science"
         )
         chat = await self._make_chat(
             db_session, classroom_id=classroom.id, creator_id=user.id
@@ -260,6 +274,27 @@ class TestChatWebSocket:
 
             assert [m["content"] for m in live.sent] == ["hello"]
             assert dead not in connections[chat.id]
+        finally:
+            connections.pop(chat.id, None)
+
+    async def test_non_member_sender_is_kicked(self, db_session, user, outsider):
+        classroom = await self._make_classroom(
+            db_session, outsider, name="Computer Science"
+        )
+        chat = await self._make_chat(
+            db_session, classroom_id=classroom.id, creator_id=outsider.id
+        )
+
+        listener = FakeWebSocket([])
+        sender = FakeWebSocket([{"content": "sneaky"}])
+
+        connections.setdefault(chat.id, set()).add(listener)
+        try:
+            await chat_ws(sender, chat.id, user, None, db_session)
+
+            assert sender.close_code == 1008  # WS_1008_POLICY_VIOLATION
+            assert listener.sent == []
+            assert await repositories.chats.get_messages(db_session, chat.id) == []
         finally:
             connections.pop(chat.id, None)
 
