@@ -1,6 +1,7 @@
 import { useUser } from "../hooks/useUsers";
 import type { MessageType } from "../types/message";
 import type { UserType } from "../types/user";
+import Markdown from "./Markdown";
 
 type MessageProps = {
     msg: MessageType;
@@ -41,9 +42,16 @@ function Message({ msg, currentUser }: MessageProps) {
                             : "bg-dark text-text rounded-bl-xs"
                     }`}
                 >
-                    <p className="text-md leading-relaxed whitespace-pre-wrap wrap-break-word">
-                        {msg.content}
-                    </p>
+                    {/* TODO: render user messages with markdown, but needs remark-breaks, otherwise \n will render inline */}
+                    {msg.role === "assistant" ? (
+                        <Markdown className="text-md leading-relaxed wrap-break-word">
+                            {msg.content}
+                        </Markdown>
+                    ) : (
+                        <p className="text-md leading-relaxed whitespace-pre-wrap wrap-break-word">
+                            {msg.content}
+                        </p>
+                    )}
                 </div>
             </div>
         </div>
