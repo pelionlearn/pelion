@@ -11,10 +11,21 @@ import "react-pdf/dist/Page/TextLayer.css";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
     "pdfjs-dist/build/pdf.worker.min.mjs",
-    import.meta.url,
+    import.meta.url
 ).toString();
 
-const TEXT_EXTS = new Set(["txt", "md", "markdown", "csv", "tsv", "json", "xml", "yaml", "yml", "log"]);
+const TEXT_EXTS = new Set([
+    "txt",
+    "md",
+    "markdown",
+    "csv",
+    "tsv",
+    "json",
+    "xml",
+    "yaml",
+    "yml",
+    "log",
+]);
 
 function extOf(name: string) {
     return name.split(".").pop()?.toLowerCase() ?? "";
@@ -25,8 +36,16 @@ function kindOf(contentType: string | null | undefined, name: string) {
     const ext = extOf(name);
 
     if (type === "application/pdf" || ext === "pdf") return "pdf";
-    if (type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || ext === "docx") return "docx";
-    if (type.startsWith("image/") || ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"].includes(ext)) return "image";
+    if (
+        type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+        ext === "docx"
+    )
+        return "docx";
+    if (
+        type.startsWith("image/") ||
+        ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"].includes(ext)
+    )
+        return "image";
     if (ext === "md" || ext === "markdown" || type === "text/markdown") return "markdown";
     if (type.startsWith("text/") || TEXT_EXTS.has(ext)) return "text";
     return "unsupported";
@@ -91,7 +110,9 @@ function DocumentViewerPage() {
                 }
             } catch (error) {
                 if (!cancelled) {
-                    setLoadError(error instanceof Error ? error.message : "Failed to load document.");
+                    setLoadError(
+                        error instanceof Error ? error.message : "Failed to load document."
+                    );
                 }
             } finally {
                 if (!cancelled) setContentLoading(false);
@@ -118,7 +139,10 @@ function DocumentViewerPage() {
                 <i className="fa-solid fa-file-circle-exclamation text-4xl text-text-secondary" />
                 <p className="text-text-secondary">Document not found.</p>
 
-                <button onClick={backToNotes} className="rounded-xl bg-primary px-4 py-2 font-medium text-black">
+                <button
+                    onClick={backToNotes}
+                    className="rounded-xl bg-primary px-4 py-2 font-medium text-black"
+                >
                     Back to Notes
                 </button>
             </main>
@@ -145,7 +169,9 @@ function DocumentViewerPage() {
                 </button>
 
                 <div className="min-w-0 flex-1">
-                    <h1 className="truncate text-xl font-bold text-primary md:text-2xl">{file.file_name}</h1>
+                    <h1 className="truncate text-xl font-bold text-primary md:text-2xl">
+                        {file.file_name}
+                    </h1>
                 </div>
 
                 <a
@@ -160,11 +186,15 @@ function DocumentViewerPage() {
 
             {/* Viewer */}
             <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-dark bg-white/[0.025]">
-                <div ref={containerRef} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#17191f] p-4">
+                <div
+                    ref={containerRef}
+                    className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#17191f] p-4"
+                >
                     {kind === "pdf" ? (
                         <Document
                             key={file.id}
                             file={fileUrl!}
+                            suspense={false}
                             onLoadSuccess={onDocumentLoadSuccess}
                             onLoadError={error => setLoadError(error.message)}
                             loading={
@@ -172,14 +202,21 @@ function DocumentViewerPage() {
                                     <i className="fa-solid fa-spinner animate-spin text-2xl" />
                                 </div>
                             }
-                            error={<div className="py-12 text-center text-red-400">Failed to load PDF.</div>}
+                            error={
+                                <div className="py-12 text-center text-red-400">
+                                    Failed to load PDF.
+                                </div>
+                            }
                         >
                             {loadError ? (
                                 <p className="py-8 text-center text-red-400">{loadError}</p>
                             ) : (
                                 <div className="flex flex-col items-center gap-6">
                                     {Array.from(new Array(numPages), (_, index) => (
-                                        <div key={`page_${index + 1}`} className="overflow-hidden rounded-sm bg-white shadow-2xl">
+                                        <div
+                                            key={`page_${index + 1}`}
+                                            className="overflow-hidden rounded-sm bg-white shadow-2xl"
+                                        >
                                             <Page
                                                 pageNumber={index + 1}
                                                 width={pageWidth}
@@ -213,7 +250,9 @@ function DocumentViewerPage() {
                             ) : loadError ? (
                                 <p className="text-red-500">{loadError}</p>
                             ) : kind === "text" ? (
-                                <pre className="whitespace-pre-wrap break-words font-mono text-sm leading-7">{textContent}</pre>
+                                <pre className="whitespace-pre-wrap break-words font-mono text-sm leading-7">
+                                    {textContent}
+                                </pre>
                             ) : kind === "markdown" ? (
                                 <Markdown>{textContent}</Markdown>
                             ) : (
@@ -236,7 +275,9 @@ function DocumentViewerPage() {
                             )}
                         </div>
                     ) : (
-                        <div className="py-12 text-center text-text-secondary">Preview is not supported for this file type.</div>
+                        <div className="py-12 text-center text-text-secondary">
+                            Preview is not supported for this file type.
+                        </div>
                     )}
                 </div>
             </section>

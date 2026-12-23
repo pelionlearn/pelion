@@ -1,12 +1,13 @@
+import asyncio
 import os
 import shutil
+from datetime import UTC, datetime
+from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
 from uuid import UUID
 
 import chromadb
-from dotenv import load_dotenv
-from fastapi import Depends, UploadFile
+from fastapi import UploadFile
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_openai.embeddings import OpenAIEmbeddings
@@ -15,13 +16,10 @@ from liteparse import LiteParse
 from liteparse.types import ParseError
 from pydantic import SecretStr
 
-load_dotenv()
+from db import repositories
+from db.database import Session
+from exceptions.errors import ExternalServiceError
 
-STORAGE_LOCATION = Path(os.environ["STORAGE_LOCATION"])
-
-chroma_client = None
-chroma_embeddings = None
-parser = None
 text_splitter = RecursiveCharacterTextSplitter(
     chunk_size=1000,
     chunk_overlap=200,
@@ -30,80 +28,126 @@ text_splitter = RecursiveCharacterTextSplitter(
 )
 
 
-def lazy_load():  # type: ignore
-    global chroma_client, chroma_embeddings, parser
-    if chroma_client is None:
-        chroma_client = chromadb.HttpClient(
-            os.environ["CHROMA_HOST"],  # "localhost"
-            8000 # chroma pot
-        )
-    if chroma_embeddings is None:
-        chroma_embeddings = OpenAIEmbeddings(
-            model=os.environ["EMBEDDING_TAG"],
-            base_url=os.environ["OPENROUTER_BASE_URL"],
-            api_key=SecretStr(os.environ["OPENROUTER_API_KEY"]),
-            check_embedding_ctx_length=False,
-            model_kwargs={"encoding_format": "float"},
-            chunk_size=255,
-        )
-    if parser is None:
-        parser = LiteParse(ocr_enabled=True, output_format="markdown")
+def document_path(document_id: UUID) -> Path:
+    return Path(os.environ["STORAGE_LOCATION"]) / str(document_id)
 
 
-# TODO: reads entire file into memory, implement proper streaming
-async def save_file(
-    file: UploadFile,
-    classroom_id: UUID,
-    document_id: UUID,
-    # client: Annotated[chromadb.AsyncHttpClient, Depends(get_chroma_client)],  # type: ignore
-):
-    lazy_load()
-    assert chroma_client
-    assert chroma_embeddings
-    assert parser
+@lru_cache
+def get_chroma_client():
+    return chromadb.HttpClient(os.environ["CHROMA_HOST"], 8000)
 
-    file_ending = "." + file.filename.split(".")[-1] if file.filename else ""
-    destination = STORAGE_LOCATION / (str(document_id) + file_ending)
-    # contents = file.file.read()
 
+@lru_cache
+def get_embeddings() -> OpenAIEmbeddings:
+    return OpenAIEmbeddings(
+        model=os.environ["EMBEDDING_TAG"],
+        base_url=os.environ["OPENROUTER_BASE_URL"],
+        api_key=SecretStr(os.environ["OPENROUTER_API_KEY"]),
+        check_embedding_ctx_length=False,
+        model_kwargs={"encoding_format": "float"},
+        chunk_size=255,
+    )
+
+
+@lru_cache
+def get_parser() -> LiteParse:
+    return LiteParse(ocr_enabled=True, output_format="markdown")
+
+
+def save_upload(file: UploadFile, destination: Path) -> int:
     with destination.open("wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
-        # buffer.write(contents)
+    return destination.stat().st_size
 
-    # TODO: add error handling for failure to write
 
-    # TODO: return now, parse and chunk later
-    # bg task, with retries
-    # currently, api call takes a while bc of ocr, and it appears to the frontend like a slow upload
+def delete_file(path: Path) -> None:
+    path.unlink(missing_ok=True)
+
+
+def remove_document_vectors(
+    chroma_client, classroom_id: UUID, document_id: UUID
+) -> None:
     try:
-        text = parser.parse(str(destination)).text
-    except ParseError:
-        text = ""
-        with destination.open("r") as buffer:
-            text = buffer.read()
+        chroma_client.get_collection(str(classroom_id)).delete(
+            where={"document_id": str(document_id)}
+        )
+    except Exception as exc:
+        msg = str(exc).lower()
+        if "does not exist" in msg or "not found" in msg:
+            return  # nothing was indexed, idempotent delete
+        raise ExternalServiceError("Search/index service unavailable") from exc
 
-    # chunk
+
+def index_document(
+    document_id: UUID,
+    classroom_id: UUID,
+    filename: str,
+    *,
+    chroma_client,
+    embeddings,
+    parser: LiteParse,
+) -> None:
+    path = document_path(document_id)
+    try:
+        text = parser.parse(str(path)).text
+    except ParseError:
+        text = path.read_text(errors="replace")
+
     chunks = text_splitter.split_text(text)
     docs = [
-        Document(page_content=chunk, metadata={"source": file.filename})
+        Document(
+            page_content=chunk,
+            metadata={"source": filename, "document_id": str(document_id)},
+        )
         for chunk in chunks
+        if chunk.strip()
     ]
-    print(docs)
+    if not docs:
+        return
 
-    for doc in docs:
-        assert isinstance(doc, Document)
-
-    # add to chromadb
     vectorstore = Chroma(
-        client=chroma_client,  # type: ignore
+        client=chroma_client,
         collection_name=str(classroom_id),
-        embedding_function=chroma_embeddings,
+        embedding_function=embeddings,
     )
     vectorstore.add_documents(docs)
 
-    return {
-        "success": True,
-        "filename": file.filename,
-        "content_type": file.content_type,
-        "size": destination.stat().st_size,
-    }
+
+async def index_document_job(
+    document_id: UUID, classroom_id: UUID, filename: str
+) -> None:
+    chroma_client = get_chroma_client()
+    embeddings = get_embeddings()
+    parser = get_parser()
+    last_error = "indexing failed"
+
+    for attempt in range(3):
+        try:
+            index_document(
+                document_id,
+                classroom_id,
+                filename,
+                chroma_client=chroma_client,
+                embeddings=embeddings,
+                parser=parser,
+            )
+            async with Session() as db:
+                await repositories.documents.set_document_index_status(
+                    db,
+                    document_id,
+                    index_status="indexed",
+                    indexed_at=datetime.now(UTC),
+                    index_error=None,
+                )
+                await db.commit()
+            return
+        except Exception as exc:
+            last_error = str(exc)[:500]
+            if attempt < 2:
+                await asyncio.sleep(2 * (attempt + 1))
+
+    async with Session() as db:
+        await repositories.documents.set_document_index_status(
+            db, document_id, index_status="failed", index_error=last_error
+        )
+        await db.commit()

@@ -110,6 +110,9 @@ class Document(Base):
 
     file_name: Mapped[str] = mapped_column(String(255), nullable=False)
     file_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    index_status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    indexed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    index_error: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     classroom_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("classrooms.id", ondelete="CASCADE"), index=True, nullable=False

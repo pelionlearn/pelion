@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -73,3 +74,20 @@ async def get_class_documents(db: AsyncSession, classroom_id: UUID):
     stmt = select(Document).where(Document.classroom_id == classroom_id)
     documents = (await db.scalars(stmt)).all()
     return documents
+
+
+async def set_document_index_status(
+    db: AsyncSession,
+    document_id: UUID,
+    *,
+    index_status: str,
+    indexed_at: datetime | None = None,
+    index_error: str | None = None,
+) -> None:
+    doc = await db.get(Document, document_id)
+    if doc is None:
+        return
+    doc.index_status = index_status
+    doc.indexed_at = indexed_at
+    doc.index_error = index_error
+    await db.flush()

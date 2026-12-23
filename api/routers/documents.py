@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,7 +12,14 @@ from auth.authorization import (
 from db import repositories
 from db.database import get_db
 from schemas.documents import DocumentResponse
-from services.file_storage import STORAGE_LOCATION, save_file
+from services.file_storage import (
+    delete_file,
+    document_path,
+    get_chroma_client,
+    index_document_job,
+    remove_document_vectors,
+    save_upload,
+)
 
 router = APIRouter(prefix="/classrooms/{classroom_id}/documents", tags=["Documents"])
 
@@ -31,20 +38,19 @@ async def get_document(
 async def get_document_file(
     classroom_id: UUID,
     document_id: UUID,
-    _documentInClass: None = Depends(require_document_in_class),
+    _: None = Depends(require_document_in_class),
     db: AsyncSession = Depends(get_db),
 ):
-    # the file was saved as {document_id}.{extension} in STORAGE_LOCATION.
-    # reconstruct the full path from the stored file_name which keeps the extension
-    # TODO: potentially change the file storage to store the file without the extension
     doc = await repositories.documents.get_document(db, document_id, classroom_id)
-    file_ext = doc.file_name.rsplit(".", 1)[-1] if "." in doc.file_name else ""
-    file_path = STORAGE_LOCATION / f"{doc.id}.{file_ext}"
-    print(file_path)
+    file_path = document_path(doc.id)
     if not file_path.is_file():
         raise HTTPException(status_code=404, detail="File not found")
-
-    return FileResponse(file_path)
+    return FileResponse(
+        file_path,
+        media_type=doc.content_type or "application/octet-stream",
+        filename=doc.file_name,
+        content_disposition_type="inline",
+    )
 
 
 @router.get("/", response_model=list[DocumentResponse])
@@ -59,30 +65,27 @@ async def get_documents(
 @router.post("/", response_model=DocumentResponse)
 async def create_document(
     classroom_id: UUID,
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
-    # document: DocumentCreateRequest,
     _: None = Depends(require_classroom_member),
     db: AsyncSession = Depends(get_db),
 ):
-
-    file_name = file.filename
-    file_url = None
-    content_type = file.content_type
-    size = file.size
-
-    # TODO: change the order here. it should be store file then add to db
-
-    if file_name is None:
+    if not file.filename:
         raise HTTPException(status_code=400, detail="File name is required")
-    if size is None:
-        raise HTTPException(status_code=400, detail="Could not determine file size")
 
     doc = await repositories.documents.create_document(
-        db, file_name, file_url, content_type, size, classroom_id
+        db, file.filename, None, file.content_type, 0, classroom_id
     )
 
-    await save_file(file, classroom_id, doc.id)
+    path = document_path(doc.id)
+    try:
+        doc.size = save_upload(file, path)
+    except Exception:
+        delete_file(path)
+        raise HTTPException(status_code=500, detail="Failed to store file")
 
+    await db.commit()  # commit before scheduling: bg job uses its own Session and won't see an uncommitted row
+    background_tasks.add_task(index_document_job, doc.id, classroom_id, doc.file_name)
     return doc
 
 
@@ -91,7 +94,10 @@ async def delete_document(
     classroom_id: UUID,
     document_id: UUID,
     _: None = Depends(require_classroom_owner),
+    chroma_client=Depends(get_chroma_client),
     db: AsyncSession = Depends(get_db),
 ):
-    # TODO: handle deletion in chroma, file storage
+    doc = await repositories.documents.get_document(db, document_id, classroom_id)
+    remove_document_vectors(chroma_client, classroom_id, document_id)
+    delete_file(document_path(doc.id))
     await repositories.documents.delete_document(db, document_id, classroom_id)
