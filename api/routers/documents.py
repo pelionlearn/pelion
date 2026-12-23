@@ -85,7 +85,11 @@ async def create_document(
         raise HTTPException(status_code=500, detail="Failed to store file")
 
     await db.commit()  # commit before scheduling: bg job uses its own Session and won't see an uncommitted row
+
+    # start ocr indexing background task
+    # TODO: replace with redis/queue and workers
     background_tasks.add_task(index_document_job, doc.id, classroom_id, doc.file_name)
+
     return doc
 
 

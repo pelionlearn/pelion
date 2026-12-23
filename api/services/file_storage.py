@@ -120,10 +120,14 @@ async def index_document_job(
     embeddings = get_embeddings()
     parser = get_parser()
     last_error = "indexing failed"
+    delays = [30, 120, 600]
 
-    for attempt in range(3):
+    for attempt in range(len(delays) + 1):
         try:
-            index_document(
+            # runs in another thread
+            # async fastapi bg tasks run in the main event loop, this has blocking sync work so do it in another thread
+            await asyncio.to_thread(
+                index_document,
                 document_id,
                 classroom_id,
                 filename,
@@ -143,8 +147,8 @@ async def index_document_job(
             return
         except Exception as exc:
             last_error = str(exc)[:500]
-            if attempt < 2:
-                await asyncio.sleep(2 * (attempt + 1))
+            if attempt < len(delays):
+                await asyncio.sleep(delays[attempt])
 
     async with Session() as db:
         await repositories.documents.set_document_index_status(
