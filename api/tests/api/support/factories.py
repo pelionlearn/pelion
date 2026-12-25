@@ -1,3 +1,5 @@
+import io
+
 import pytest
 
 from db.models import User
@@ -34,4 +36,20 @@ async def add_classroom_member(client, user: User, classroom_id, member: User):
         f"/classrooms/{classroom_id}/users/{member.id}", headers=as_user(user)
     )
     return response
+
+
+async def create_document(
+    client,
+    user: User,
+    classroom_id,
+    *,
+    name="notes.txt",
+    content=b"hello",
+    content_type="text/plain",
+):
+    return await client.post(
+        f"/classrooms/{classroom_id}/documents/",
+        files={"file": (name, io.BytesIO(content), content_type)},
+        headers=as_user(user),
+    )
 

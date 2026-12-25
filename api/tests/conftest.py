@@ -16,13 +16,14 @@ from main import app
 
 @pytest.fixture
 async def db_session():
-    # use the engine and connection from db.database
+    # bind a session to one connection + outer transaction; savepoint so app can call db.commit() without committing transaction
     async with engine.connect() as connection:
-        # start a transaction for this test so we can rollback later
         transaction = await connection.begin()
-
-        # new session bound to the db.database engine connection
-        session = AsyncSession(bind=connection, expire_on_commit=False)
+        session = AsyncSession(
+            bind=connection,
+            expire_on_commit=False,
+            join_transaction_mode="create_savepoint",
+        )
 
         try:
             yield session
@@ -85,4 +86,3 @@ async def outsider(db_session):
 
 def as_user(user):
     return {"X-Test-User": str(user.id)}
-

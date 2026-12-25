@@ -103,5 +103,6 @@ async def delete_document(
 ):
     doc = await repositories.documents.get_document(db, document_id, classroom_id)
     remove_document_vectors(chroma_client, classroom_id, document_id)
+    # TODO: remove any running bg tasks for this document, requirees redis upgrade first
     delete_file(document_path(doc.id))
     await repositories.documents.delete_document(db, document_id, classroom_id)
